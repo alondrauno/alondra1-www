@@ -25,6 +25,9 @@
       "webApp": {
         "enabled": true
       },
+      "demo": {
+        "enabled": true
+      },
       "platforms": {
         "web": {
           "status": "available",
@@ -57,6 +60,12 @@
   "webApp": {
     "enabled": false,
     "label": "Open Web App"
+  },
+  "demo": {
+    "$comment": "Try the demo: the Web app's /demo route (FEATURES_EXTENSION Part D). Off unless an environment turns it on once its demo is verified (dev only for now).",
+    "enabled": false,
+    "label": "Try the demo",
+    "path": "demo"
   },
   "plans": [
     {

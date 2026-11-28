@@ -514,6 +514,30 @@ class EnvironmentVariants(unittest.TestCase):
         with self.assertRaises(build.ConfigError):
             build.validate(cfg)
 
+    def test_try_the_demo_on_dev_only_and_beside_the_existing_actions(self):
+        # FEATURES_EXTENSION D.2 / DEMO-01: hero, navigation (also the mobile menu) and closing section, on the dev Web
+        # origin; the existing actions stay. Prod does not show it until its demo is verified.
+        url = "https://app.alondra1.dev/demo"
+        self.assertEqual(self.dev.count(f'href="{url}"'), 3)
+        self.assertIn('data-demo-cta="hero"', self.dev)
+        self.assertIn('data-demo-cta="final"', self.dev)
+        nav = self.dev[self.dev.index('id="primary-nav"'):self.dev.index("</nav>")]
+        self.assertIn(url, nav)
+        for kept in ("Get App", "Open Web App", "#pricing", "#download"):
+            self.assertIn(kept, self.dev)
+        self.assertNotIn("Try the demo", self.prod)
+        self.assertNotIn("/demo", self.prod)
+
+    def test_demo_link_is_a_plain_path_on_the_web_origin(self):
+        for bad in ("https://evil.example/demo", "//evil.example", "demo?next=https://evil.example", "../x"):
+            cfg = copy.deepcopy(self.dev_cfg)
+            cfg["demo"] = {**cfg["demo"], "path": bad}
+            with self.assertRaises(build.ConfigError):
+                build.validate(cfg)
+        cfg = copy.deepcopy(self.prod_cfg)
+        cfg["demo"] = {**cfg["demo"], "enabled": True}
+        self.assertEqual(build.demo_url(cfg), "https://app.alondra1.com/demo")
+
     def test_dev_opens_the_dev_web_app_and_prod_does_not_inherit_it(self):
         self.assertIn('href="https://app.alondra1.dev/"', build.web_app_cta(self.dev_cfg))
         web = next(p for p in self.dev_cfg["platforms"] if p["id"] == "web")

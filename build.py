@@ -89,6 +89,8 @@ def load_config(path: Path = CONFIG, env: dict[str, str] | None = None, environm
         # thereby available in prod).
         if "webApp" in overlay:
             config["webApp"] = {**config.get("webApp", {}), **overlay["webApp"]}
+        if "demo" in overlay:
+            config["demo"] = {**config.get("demo", {}), **overlay["demo"]}
         for platform in config["platforms"]:
             change = overlay.get("platforms", {}).get(platform["id"])
             if change:
@@ -136,6 +138,12 @@ def validate(config: dict) -> None:
     web = config.get("webApp", {"enabled": False})
     if web.get("enabled") and environment != "local" and not config.get("webAppUrl", "").startswith("https://"):
         raise ConfigError("webApp.enabled needs an https webAppUrl for the environment")
+    demo = config.get("demo", {"enabled": False})
+    if demo.get("enabled"):
+        if not re.fullmatch(r"[a-z][a-z0-9-]{0,30}", demo.get("path", "")):
+            raise ConfigError("demo.path must be a plain path segment (no scheme, host or query: never an open redirect)")
+        if environment != "local" and not config.get("webAppUrl", "").startswith("https://"):
+            raise ConfigError("demo.enabled needs an https webAppUrl for the environment")
     if environment == "dev" and not config["siteUrl"].endswith("alondra1.dev"):
         raise ConfigError("the dev variant must use a dev hostname")
     def is_dev_name(value: str) -> bool:
@@ -344,6 +352,26 @@ def secondary_cta(config: dict) -> str:
     return f'<a class="button button--ghost" {link_attrs(url)}>Create account</a>' if url else ""
 
 
+def demo_url(config: dict) -> str:
+    """The Web app's demo entry on this environment's own Web origin; empty when the demo is off."""
+    demo = config.get("demo", {})
+    if not demo.get("enabled") or not config.get("webAppUrl"):
+        return ""
+    return config["webAppUrl"].rstrip("/") + "/" + demo.get("path", "demo")
+
+
+def demo_cta(config: dict, where: str) -> str:
+    """Try the demo (FEATURES_EXTENSION D.2): beside the main actions in the hero and the closing section, and in the
+    navigation (desktop and the mobile menu). No credentials or identifiers in the link."""
+    url = demo_url(config)
+    if not url:
+        return ""
+    label = esc(config["demo"].get("label", "Try the demo"))
+    if where == "nav":
+        return f'<li><a class="nav-link nav-link--demo" {link_attrs(url)}>{label}</a></li>'
+    return f'<a class="button button--secondary button--lg" {link_attrs(url)} data-demo-cta="{where}">{label}</a>'
+
+
 def web_app_cta(config: dict) -> str:
     """The Web app button appears only once the Web app is verified (webApp.enabled) for this environment."""
     web = config.get("webApp", {})
@@ -535,6 +563,9 @@ def render(config: dict, css: str, js: str, year: int, analytics: str = "") -> s
         "AUTH_MENU": auth_links(config, "menu"),
         "SECONDARY_CTA": secondary_cta(config),
         "WEB_APP_CTA": web_app_cta(config),
+        "DEMO_CTA_HERO": demo_cta(config, "hero"),
+        "DEMO_CTA_FINAL": demo_cta(config, "final"),
+        "DEMO_NAV": demo_cta(config, "nav"),
         "ROBOTS_META": robots_meta(config),
         "ENV_BANNER": env_banner(config),
         "DEV_NOTES": dev_notes(config),
