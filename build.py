@@ -166,7 +166,7 @@ def load_screenshots(path: Path | None = None) -> dict:
         for key in ("files", "width", "height", "alt", "app", "build", "captured", "fixture", "viewport"):
             if not shot.get(key):
                 raise ConfigError(f"screenshots.{pid}: {key} is required (asset manifest, Landing V4 §4.2)")
-        for name in shot["files"].values():
+        for name in list(shot["files"].values()) + list(shot.get("webp", {}).values()):
             if not (PUBLIC / "images" / name).is_file():
                 raise ConfigError(f"screenshots.{pid}: missing public/images/{name}")
     return data
@@ -498,13 +498,20 @@ SHOWCASE = {
 }
 
 
+def _srcset(files: dict) -> str:
+    return ", ".join(f"/images/{esc(name)} {int(w)}w" for w, name in sorted(files.items(), key=lambda kv: int(kv[0])))
+
+
 def screenshot_img(shot: dict, sizes: str, lazy: bool = True) -> str:
+    """A responsive screenshot: WebP where the browser supports it, the PNG files otherwise."""
     files = shot["files"]
     widest = max(files, key=int)
-    srcset = ", ".join(f"/images/{esc(name)} {int(w)}w" for w, name in sorted(files.items(), key=lambda kv: int(kv[0])))
     loading = ' loading="lazy"' if lazy else ""
-    return (f'<img src="/images/{esc(files[widest])}" srcset="{srcset}" sizes="{sizes}" alt="{esc(shot["alt"])}" '
-            f'width="{shot["width"]}" height="{shot["height"]}"{loading} decoding="async">')
+    img = (f'<img src="/images/{esc(files[widest])}" srcset="{_srcset(files)}" sizes="{sizes}" alt="{esc(shot["alt"])}" '
+           f'width="{shot["width"]}" height="{shot["height"]}"{loading} decoding="async">')
+    if shot.get("webp"):
+        return f'<picture><source type="image/webp" srcset="{_srcset(shot["webp"])}" sizes="{sizes}">{img}</picture>'
+    return img
 
 
 SHOT_SIZES = {"android": "(min-width: 1024px) 300px, 70vw", "windows": "(min-width: 1024px) 560px, 92vw",

@@ -289,7 +289,7 @@ class BuiltPage(unittest.TestCase):
         hero = self.html[self.html.index('class="hero"'):self.html.index('id="download"')]
         self.assertIn('data-concept="mobile-ui"', hero)
         self.assertIn("My Day", hero)
-        self.assertNotIn("windows-todo", hero, "the hero must show the mobile app, not a desktop screenshot")
+        self.assertNotIn("windows-travel", hero, "the hero must show the mobile app, not a desktop screenshot")
 
     def test_spec_copy(self):
         for text in ("Life is full of plans.", "Make them happen.",
