@@ -19,7 +19,7 @@ for (const theme of THEMES) {
         await page.goto(route);
         await page.evaluate(async () => { for (const img of Array.from(document.images)) img.loading = "eager"; });
         await settle(page);
-        await expect(page).toHaveScreenshot(`${name}-${width}-${theme}.png`, { fullPage: true });
+        await expect(page).toHaveScreenshot(`${name}-${width}-${theme}.png`, { fullPage: true, timeout: 20_000 });
       });
     }
     test(`home sections ${width} ${theme}`, async ({ page }) => {

@@ -101,6 +101,8 @@ jobs:
         with:
           name: site-dist
           path: dist
+      - name: Fonts used for the baselines (the container's default sans-serif lacks bold weights)
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends fonts-dejavu-core fonts-liberation2 && fc-match sans-serif:bold
       - run: npm ci
       - name: Compare with the approved baselines
         if: ${{ !inputs.visual_candidates }}
