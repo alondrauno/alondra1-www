@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   test-and-build:
-    runs-on: [self-hosted, Linux, local]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # Python from uv (actions/setup-python has builds only for Ubuntu; the self-hosted runners also run Linux Mint).
@@ -45,7 +45,7 @@ jobs:
           path: dist
 
   container:
-    runs-on: [self-hosted, Linux, local]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Build the image
@@ -86,7 +86,7 @@ jobs:
         run: docker rm -f landing-prod landing-dev 2> /dev/null || true
 
   secrets-scan:
-    runs-on: [self-hosted, Linux, local]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
