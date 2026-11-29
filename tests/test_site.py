@@ -560,7 +560,12 @@ class EnvironmentVariants(unittest.TestCase):
 
     def test_dev_links_point_to_dev(self):
         hrefs = [link.get("href", "") for link in self.dev_page.links]
-        self.assertIn("https://api.alondra1.dev/account/", hrefs)
+        self.assertIn("https://api.alondra1.dev/account/", hrefs)  # account management in the dev notes
+        self.assertIn("https://app.alondra1.dev/auth", hrefs)  # the one sign-in page (Landing V4 §7)
+        self.assertEqual(self.dev.count(">Sign in</a>"), 2)
+        # Try this list opens the matching demo list on dev.
+        self.assertEqual(len(re.findall(r'href="https://app\.alondra1\.dev/demo\?scenario=[a-z-]+"', self.dev)), 14)
+        self.assertIn('href="https://app.alondra1.dev/demo?scenario=travel"', self.dev)
         self.assertFalse(any("://api.alondra1.com" in h or "://app.alondra1.com" in h for h in hrefs))
 
     def test_prod_is_canonical_indexable_with_consent_gated_gtm(self):

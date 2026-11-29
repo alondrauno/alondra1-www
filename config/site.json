@@ -6,7 +6,8 @@
     "register": "",
     "privacy": "",
     "terms": "",
-    "contact": ""
+    "contact": "",
+    "account": ""
   },
   "environments": {
     "dev": {
@@ -14,11 +15,12 @@
       "noindex": true,
       "gtmId": "",
       "links": {
-        "login": "https://api.alondra1.dev/account/",
-        "register": "https://api.alondra1.dev/account/",
+        "login": "https://app.alondra1.dev/auth",
+        "register": "https://app.alondra1.dev/auth",
         "privacy": "",
         "terms": "",
-        "contact": ""
+        "contact": "",
+        "account": "https://api.alondra1.dev/account/"
       },
       "webAppUrl": "https://app.alondra1.dev/",
       "feedbackUrl": "https://github.com/alondrauno/alondra1-www/issues/new/choose",
@@ -26,7 +28,8 @@
         "enabled": true
       },
       "demo": {
-        "enabled": true
+        "enabled": true,
+        "scenarios": true
       },
       "platforms": {
         "web": {
@@ -61,7 +64,8 @@
         "register": "https://api.alondra1.com/account/",
         "privacy": "",
         "terms": "",
-        "contact": ""
+        "contact": "",
+        "account": "https://api.alondra1.com/account/"
       },
       "webAppUrl": "https://app.alondra1.com/"
     }

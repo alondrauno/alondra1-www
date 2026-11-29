@@ -59,6 +59,7 @@ LINK_ENV = {
     "privacy": "PRIVACY_URL",
     "terms": "TERMS_URL",
     "contact": "CONTACT_URL",
+    "account": "ACCOUNT_URL",  # account management (devices, deletion); sign-in itself is "login"
 }
 
 
@@ -837,8 +838,8 @@ def dev_notes(config: dict) -> str:
     """Dev only (Dev-only spec WWW-02): what testers need to know, stated plainly and truthfully."""
     if config.get("environment") != "dev":
         return ""
-    login = config["links"].get("login", "")
-    account = f'<a {link_attrs(login)}>account page</a>' if login else "account page"
+    manage = config["links"].get("account", "")
+    account = f'<a {link_attrs(manage)}>account page</a>' if manage else "account page"
     feedback = config.get("feedbackUrl", "")
     report = (f'<a {link_attrs(feedback)}>Report a problem or an idea</a> on GitHub. Reports there are public: describe '
               'what happened and which app and version you used, but never include personal data, sign-in codes or '
