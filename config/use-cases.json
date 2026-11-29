@@ -1,0 +1,509 @@
+{
+  "$comment": "Landing V4 §5.2: the 14 personal use cases, in this order. Stable ids (also the demo scenario ids) are locale-independent; the first two tasks start done, except study, family and pet-care (first one). Validated by build.py and the backend demo fixture uses the same ids and tasks.",
+  "useCases": [
+    {
+      "id": "shopping",
+      "label": "Shopping",
+      "icon": "cart",
+      "accent": "mint",
+      "headline": "Never forget a thing.",
+      "description": "Keep everything you need to buy in one simple list.",
+      "listTitle": "Weekly groceries",
+      "tasks": [
+        {
+          "id": "shopping-1",
+          "title": "Fresh vegetables",
+          "completed": true
+        },
+        {
+          "id": "shopping-2",
+          "title": "Milk and eggs",
+          "completed": true
+        },
+        {
+          "id": "shopping-3",
+          "title": "Coffee beans",
+          "completed": false
+        },
+        {
+          "id": "shopping-4",
+          "title": "Pasta and olive oil",
+          "completed": false
+        },
+        {
+          "id": "shopping-5",
+          "title": "Fresh bread",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "travel",
+      "label": "Travel",
+      "icon": "plane",
+      "accent": "sky",
+      "headline": "Adventure starts with a plan.",
+      "description": "Organize your next trip, from bookings to packing.",
+      "listTitle": "Summer vacation",
+      "tasks": [
+        {
+          "id": "travel-1",
+          "title": "Book flights",
+          "completed": true
+        },
+        {
+          "id": "travel-2",
+          "title": "Reserve accommodation",
+          "completed": true
+        },
+        {
+          "id": "travel-3",
+          "title": "Check passports",
+          "completed": false
+        },
+        {
+          "id": "travel-4",
+          "title": "Make a packing list",
+          "completed": false
+        },
+        {
+          "id": "travel-5",
+          "title": "Plan airport transfer",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "study",
+      "label": "Study",
+      "icon": "graduation",
+      "accent": "lavender",
+      "headline": "Big ambitions. Small steps.",
+      "description": "Stay on top of assignments, exams and learning goals.",
+      "listTitle": "Exam preparation",
+      "tasks": [
+        {
+          "id": "study-1",
+          "title": "Review lecture notes",
+          "completed": true
+        },
+        {
+          "id": "study-2",
+          "title": "Read chapter 4",
+          "completed": false
+        },
+        {
+          "id": "study-3",
+          "title": "Complete practice test",
+          "completed": false
+        },
+        {
+          "id": "study-4",
+          "title": "Prepare flashcards",
+          "completed": false
+        },
+        {
+          "id": "study-5",
+          "title": "Revise key topics",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "my-day",
+      "label": "My Day",
+      "icon": "sun",
+      "accent": "butter",
+      "headline": "Make today count.",
+      "description": "Start the day with a clear view of your priorities.",
+      "listTitle": "Today's priorities",
+      "tasks": [
+        {
+          "id": "my-day-1",
+          "title": "Take a morning walk",
+          "completed": true
+        },
+        {
+          "id": "my-day-2",
+          "title": "Water plants",
+          "completed": true
+        },
+        {
+          "id": "my-day-3",
+          "title": "Pick up groceries",
+          "completed": false
+        },
+        {
+          "id": "my-day-4",
+          "title": "Call a friend",
+          "completed": false
+        },
+        {
+          "id": "my-day-5",
+          "title": "Read for 20 minutes",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "label": "Home",
+      "icon": "house",
+      "accent": "peach",
+      "headline": "A little less everyday chaos.",
+      "description": "Keep household tasks and routines under control.",
+      "listTitle": "Household chores",
+      "tasks": [
+        {
+          "id": "home-1",
+          "title": "Do the laundry",
+          "completed": true
+        },
+        {
+          "id": "home-2",
+          "title": "Clean kitchen",
+          "completed": true
+        },
+        {
+          "id": "home-3",
+          "title": "Change bed linen",
+          "completed": false
+        },
+        {
+          "id": "home-4",
+          "title": "Vacuum living room",
+          "completed": false
+        },
+        {
+          "id": "home-5",
+          "title": "Organize hallway",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "family",
+      "label": "Family",
+      "icon": "users",
+      "accent": "rose",
+      "headline": "More time for each other.",
+      "description": "Keep family activities and everyday arrangements organized.",
+      "listTitle": "Family weekend",
+      "tasks": [
+        {
+          "id": "family-1",
+          "title": "Choose a family activity",
+          "completed": true
+        },
+        {
+          "id": "family-2",
+          "title": "Buy picnic supplies",
+          "completed": false
+        },
+        {
+          "id": "family-3",
+          "title": "Plan Sunday lunch",
+          "completed": false
+        },
+        {
+          "id": "family-4",
+          "title": "Prepare school bags",
+          "completed": false
+        },
+        {
+          "id": "family-5",
+          "title": "Visit grandparents",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "celebrations",
+      "label": "Celebrations",
+      "icon": "cake",
+      "accent": "lilac",
+      "headline": "Enjoy the moment, not the planning.",
+      "description": "Get the details sorted before the big day.",
+      "listTitle": "Birthday party",
+      "tasks": [
+        {
+          "id": "celebrations-1",
+          "title": "Choose a date",
+          "completed": true
+        },
+        {
+          "id": "celebrations-2",
+          "title": "Invite guests",
+          "completed": true
+        },
+        {
+          "id": "celebrations-3",
+          "title": "Order a cake",
+          "completed": false
+        },
+        {
+          "id": "celebrations-4",
+          "title": "Buy decorations",
+          "completed": false
+        },
+        {
+          "id": "celebrations-5",
+          "title": "Prepare party games",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "fitness",
+      "label": "Fitness",
+      "icon": "activity",
+      "accent": "mint",
+      "headline": "One step closer to your goals.",
+      "description": "Build a routine around activities you enjoy.",
+      "listTitle": "Weekly workout plan",
+      "tasks": [
+        {
+          "id": "fitness-1",
+          "title": "Plan weekly sessions",
+          "completed": true
+        },
+        {
+          "id": "fitness-2",
+          "title": "Pack gym bag",
+          "completed": true
+        },
+        {
+          "id": "fitness-3",
+          "title": "Go for a walk",
+          "completed": false
+        },
+        {
+          "id": "fitness-4",
+          "title": "Complete a workout",
+          "completed": false
+        },
+        {
+          "id": "fitness-5",
+          "title": "Schedule a rest day",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "home-improvement",
+      "label": "Home improvement",
+      "icon": "hammer",
+      "accent": "peach",
+      "headline": "Make your dream home a reality.",
+      "description": "Organize materials, ideas and practical next steps.",
+      "listTitle": "Bedroom renovation",
+      "tasks": [
+        {
+          "id": "home-improvement-1",
+          "title": "Measure the room",
+          "completed": true
+        },
+        {
+          "id": "home-improvement-2",
+          "title": "Choose paint colors",
+          "completed": true
+        },
+        {
+          "id": "home-improvement-3",
+          "title": "Make a materials list",
+          "completed": false
+        },
+        {
+          "id": "home-improvement-4",
+          "title": "Paint the walls",
+          "completed": false
+        },
+        {
+          "id": "home-improvement-5",
+          "title": "Arrange furniture",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "meal-planning",
+      "label": "Meal planning",
+      "icon": "utensils",
+      "accent": "butter",
+      "headline": "Less stress at dinnertime.",
+      "description": "Plan meals ahead and make grocery shopping simpler.",
+      "listTitle": "Weekly meal plan",
+      "tasks": [
+        {
+          "id": "meal-planning-1",
+          "title": "Check pantry",
+          "completed": true
+        },
+        {
+          "id": "meal-planning-2",
+          "title": "Choose five dinners",
+          "completed": true
+        },
+        {
+          "id": "meal-planning-3",
+          "title": "Write grocery list",
+          "completed": false
+        },
+        {
+          "id": "meal-planning-4",
+          "title": "Prepare ingredients",
+          "completed": false
+        },
+        {
+          "id": "meal-planning-5",
+          "title": "Plan leftovers",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "personal-goals",
+      "label": "Personal goals",
+      "icon": "target",
+      "accent": "lavender",
+      "headline": "Make your ideas happen.",
+      "description": "Turn personal ambitions into manageable actions.",
+      "listTitle": "Learn Spanish",
+      "tasks": [
+        {
+          "id": "personal-goals-1",
+          "title": "Choose a course",
+          "completed": true
+        },
+        {
+          "id": "personal-goals-2",
+          "title": "Learn 20 new words",
+          "completed": true
+        },
+        {
+          "id": "personal-goals-3",
+          "title": "Practice pronunciation",
+          "completed": false
+        },
+        {
+          "id": "personal-goals-4",
+          "title": "Listen to a podcast",
+          "completed": false
+        },
+        {
+          "id": "personal-goals-5",
+          "title": "Complete first lesson",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "pet-care",
+      "label": "Pet care",
+      "icon": "paw",
+      "accent": "rose",
+      "headline": "Take care of those who depend on you.",
+      "description": "Keep everyday pet routines and appointments organized.",
+      "listTitle": "Pet care routine",
+      "tasks": [
+        {
+          "id": "pet-care-1",
+          "title": "Refill water bowl",
+          "completed": true
+        },
+        {
+          "id": "pet-care-2",
+          "title": "Check food supplies",
+          "completed": false
+        },
+        {
+          "id": "pet-care-3",
+          "title": "Brush coat",
+          "completed": false
+        },
+        {
+          "id": "pet-care-4",
+          "title": "Clean pet bedding",
+          "completed": false
+        },
+        {
+          "id": "pet-care-5",
+          "title": "Schedule vet checkup",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "moving-home",
+      "label": "Moving home",
+      "icon": "box",
+      "accent": "sky",
+      "headline": "A fresh start, without the chaos.",
+      "description": "Stay organized from packing to settling in.",
+      "listTitle": "Moving checklist",
+      "tasks": [
+        {
+          "id": "moving-home-1",
+          "title": "Sort belongings",
+          "completed": true
+        },
+        {
+          "id": "moving-home-2",
+          "title": "Collect boxes",
+          "completed": true
+        },
+        {
+          "id": "moving-home-3",
+          "title": "Book moving transport",
+          "completed": false
+        },
+        {
+          "id": "moving-home-4",
+          "title": "Update address",
+          "completed": false
+        },
+        {
+          "id": "moving-home-5",
+          "title": "Pack an essentials bag",
+          "completed": false
+        }
+      ]
+    },
+    {
+      "id": "hobbies",
+      "label": "Hobbies",
+      "icon": "camera",
+      "accent": "lilac",
+      "headline": "Make more time for what you love.",
+      "description": "Give your favorite activities a place in your plans.",
+      "listTitle": "Photography projects",
+      "tasks": [
+        {
+          "id": "hobbies-1",
+          "title": "Choose a photo theme",
+          "completed": true
+        },
+        {
+          "id": "hobbies-2",
+          "title": "Charge camera battery",
+          "completed": true
+        },
+        {
+          "id": "hobbies-3",
+          "title": "Plan a photo walk",
+          "completed": false
+        },
+        {
+          "id": "hobbies-4",
+          "title": "Select favorite photos",
+          "completed": false
+        },
+        {
+          "id": "hobbies-5",
+          "title": "Organize photo album",
+          "completed": false
+        }
+      ]
+    }
+  ]
+}

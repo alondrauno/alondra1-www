@@ -31,17 +31,24 @@
       "platforms": {
         "web": {
           "status": "available",
-          "downloadUrl": "https://app.alondra1.dev/"
+          "downloadUrl": "https://app.alondra1.dev/",
+          "channel": "Dev version"
         },
         "windows": {
           "status": "available",
           "downloadUrl": "https://github.com/alondrauno/alondra1-windows/releases/download/dev-latest/Alondra1-dev-setup.exe",
-          "note": "Test build, not code-signed: Windows may ask you to confirm before it installs."
+          "note": "Test build, not code-signed: Windows may ask you to confirm before it installs.",
+          "channel": "Dev build: a test version, updated with every change",
+          "checksumUrl": "https://github.com/alondrauno/alondra1-windows/releases/download/dev-latest/Alondra1-dev-setup.exe.sha256",
+          "releaseUrl": "https://github.com/alondrauno/alondra1-windows/releases/tag/dev-latest"
         },
         "android": {
           "status": "available",
           "downloadUrl": "https://github.com/alondrauno/alondra1-android/releases/download/dev-latest/Alondra1-dev.apk",
-          "note": "Test build (APK): Android asks you to allow installing apps from your browser."
+          "note": "Test build (APK): Android asks you to allow installing apps from your browser.",
+          "channel": "Dev build: a test version, updated with every change",
+          "checksumUrl": "https://github.com/alondrauno/alondra1-android/releases/download/dev-latest/Alondra1-dev.apk.sha256",
+          "releaseUrl": "https://github.com/alondrauno/alondra1-android/releases/tag/dev-latest"
         }
       }
     },
@@ -67,7 +74,8 @@
     "$comment": "Try the demo: the Web app's /demo route (FEATURES_EXTENSION Part D). Off unless an environment turns it on once its demo is verified (dev only for now).",
     "enabled": false,
     "label": "Try the demo",
-    "path": "demo"
+    "path": "demo",
+    "scenarios": false
   },
   "plans": [
     {
@@ -153,7 +161,8 @@
         "Calendar",
         "Notes",
         "Contacts"
-      ]
+      ],
+      "requirements": "64-bit Windows (x64)"
     },
     {
       "id": "macos",
@@ -171,7 +180,8 @@
         "To-do",
         "Notes",
         "Calendar"
-      ]
+      ],
+      "requirements": "Android 10 or later"
     },
     {
       "id": "ios",

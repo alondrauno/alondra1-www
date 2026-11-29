@@ -26,6 +26,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 CONFIG = ROOT / "config" / "site.json"
 LEGAL = ROOT / "config" / "legal.json"
+USE_CASES = ROOT / "config" / "use-cases.json"
+SCREENSHOTS = ROOT / "config" / "screenshots.json"
 LEGAL_DIR = ROOT / "src" / "legal"
 # slug -> (page title, meta description). Each is built to /<slug>/index.html from src/legal/<slug>.html.
 LEGAL_PAGES = {
@@ -98,7 +100,7 @@ def load_config(path: Path = CONFIG, env: dict[str, str] | None = None, environm
         for platform in config["platforms"]:
             change = overlay.get("platforms", {}).get(platform["id"])
             if change:
-                unknown = set(change) - {"status", "downloadUrl", "subtitle", "note"}
+                unknown = set(change) - {"status", "downloadUrl", "subtitle", "note", "channel", "checksumUrl", "releaseUrl"}
                 if unknown:
                     raise ConfigError(f"environments.{environment}.platforms.{platform['id']}: unknown fields {sorted(unknown)}")
                 platform.update(change)
@@ -111,8 +113,62 @@ def load_config(path: Path = CONFIG, env: dict[str, str] | None = None, environm
     config["gtmId"] = (env.get("GTM_ID") or gtm_default).strip()
     if config["noindex"]:
         config["gtmId"] = ""
+    config["useCases"] = load_use_cases()
+    config["screenshots"] = load_screenshots()
     validate(config)
     return config
+
+
+# Landing V4 §5.2: exactly these scenarios, in this order; no finance, startup or work examples.
+USE_CASE_IDS = ("shopping", "travel", "study", "my-day", "home", "family", "celebrations", "fitness", "home-improvement",
+                "meal-planning", "personal-goals", "pet-care", "moving-home", "hobbies")
+ONE_DONE = ("study", "family", "pet-care")
+ACCENTS = ("mint", "sky", "lavender", "butter", "peach", "rose", "lilac")
+FORBIDDEN_TOPICS = re.compile(r"\b(financ\w*|budget\w*|invest\w*|startup\w*|business|corporate|client\w*|invoice\w*|work)\b", re.I)
+
+
+def load_use_cases(path: Path | None = None) -> list[dict]:
+    data = json.loads((path or USE_CASES).read_text(encoding="utf-8"))
+    cases = data["useCases"]
+    if tuple(c.get("id") for c in cases) != USE_CASE_IDS:
+        raise ConfigError(f"use cases must be exactly {list(USE_CASE_IDS)} in this order")
+    task_ids = set()
+    for case in cases:
+        for key in ("label", "icon", "accent", "headline", "description", "listTitle"):
+            if not isinstance(case.get(key), str) or not case[key].strip():
+                raise ConfigError(f"use case {case['id']!r}: {key} is required")
+        if case["icon"] not in ICONS:
+            raise ConfigError(f"use case {case['id']!r}: unknown icon {case['icon']!r}")
+        if case["accent"] not in ACCENTS:
+            raise ConfigError(f"use case {case['id']!r}: accent must be one of {list(ACCENTS)}")
+        tasks = case.get("tasks", [])
+        if len(tasks) != 5:
+            raise ConfigError(f"use case {case['id']!r} needs exactly five tasks")
+        done = 1 if case["id"] in ONE_DONE else 2
+        if [t.get("completed") for t in tasks] != [i < done for i in range(5)]:
+            raise ConfigError(f"use case {case['id']!r}: the first {done} task(s) start completed, the rest open")
+        for task in tasks:
+            if not re.fullmatch(r"[a-z0-9-]+", task.get("id", "")) or task["id"] in task_ids:
+                raise ConfigError(f"use case {case['id']!r}: task ids must be unique slugs")
+            task_ids.add(task["id"])
+        text = " ".join([case["label"], case["headline"], case["description"], case["listTitle"]] + [t["title"] for t in tasks])
+        if FORBIDDEN_TOPICS.search(text):
+            raise ConfigError(f"use case {case['id']!r}: personal use only (no finance, business or work)")
+    return cases
+
+
+def load_screenshots(path: Path | None = None) -> dict:
+    data = json.loads((path or SCREENSHOTS).read_text(encoding="utf-8"))["screenshots"]
+    for pid, shot in data.items():
+        if pid not in DOWNLOAD_PLATFORMS:
+            raise ConfigError(f"screenshots: {pid!r} is not a shown platform")
+        for key in ("files", "width", "height", "alt", "app", "build", "captured", "fixture", "viewport"):
+            if not shot.get(key):
+                raise ConfigError(f"screenshots.{pid}: {key} is required (asset manifest, Landing V4 §4.2)")
+        for name in shot["files"].values():
+            if not (PUBLIC / "images" / name).is_file():
+                raise ConfigError(f"screenshots.{pid}: missing public/images/{name}")
+    return data
 
 
 def is_external_url(value: str) -> bool:
@@ -208,6 +264,12 @@ def validate(config: dict) -> None:
                 raise ConfigError(f"platform {platform['id']!r} is available but has no https downloadUrl")
         elif url:
             raise ConfigError(f"platform {platform['id']!r} is {status}; remove its downloadUrl")
+        for key in ("checksumUrl", "releaseUrl"):
+            if platform.get(key) and not platform[key].startswith("https://"):
+                raise ConfigError(f"platform {platform['id']!r}: {key} must be https")
+        # Landing V4 §3.1: a direct installer download is offered only with its published SHA-256 checksum.
+        if status == "available" and platform["id"] != "web" and not platform.get("checksumUrl"):
+            raise ConfigError(f"platform {platform['id']!r}: a direct download needs its checksumUrl")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -240,6 +302,22 @@ ICONS = {
     "menu": '<path d="M4 7h16M4 12h16M4 17h16"/>',
     "close": '<path d="M6 6l12 12M18 6 6 18"/>',
     "lock": '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
+    "chevron_left": '<path d="m15 6-6 6 6 6"/>',
+    "chevron_right": '<path d="m9 6 6 6-6 6"/>',
+    "cart": '<circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M2.5 3.5h2.6l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1l1.7-6.8H6.2"/>',
+    "plane": '<path d="M17.8 19.2 16 11l3.5-3.5c1.5-1.5 2-3.5 1.3-4.3-.8-.7-2.8-.2-4.3 1.3L13 8 4.8 6.2a.6.6 0 0 0-.6.2l-.9.9a.5.5 0 0 0 .1.8L9 11l-3 3H3.5l-1 1 3 2 2 3 1-1V16.5l3-3 2.9 5.6a.5.5 0 0 0 .8.1l.9-.9a.6.6 0 0 0 .2-.6Z"/>',
+    "graduation": '<path d="M22 9.5 12 4.5 2 9.5l10 5 10-5Z"/><path d="M6 11.5v5c0 1.4 2.7 3 6 3s6-1.6 6-3v-5M22 9.5v6"/>',
+    "house": '<path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/>',
+    "users": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/>',
+    "cake": '<path d="M4 21h16M5 21v-7.5a1.5 1.5 0 0 1 1.5-1.5h11a1.5 1.5 0 0 1 1.5 1.5V21"/><path d="M5 16.5c1.2 0 1.8-1 3-1s1.8 1 3 1 1.8-1 3-1 1.8 1 3 1 1.8-1 2-1"/><path d="M12 12V8.5M12 6.5c-.8-.7-.8-1.8 0-3 .8 1.2.8 2.3 0 3Z"/>',
+    "activity": '<path d="M21 12h-3.5l-2.5 7.5L9 4.5 6.5 12H3"/>',
+    "hammer": '<path d="m14.5 12.5-8.6 8.6a2 2 0 0 1-2.8-2.8l8.6-8.6"/><path d="m17.6 15 4.4-4.4-2-2-1.4.4-2.6-2.6.4-1.4-2.4-2.4c-2-1.2-4.5-1-6.5.6L11 6.5l-1 2.5 5 5 2.6 1Z"/>',
+    "utensils": '<path d="M4 2.5v6.5a2.5 2.5 0 0 0 2.5 2.5h0A2.5 2.5 0 0 0 9 9V2.5M6.5 2.5v19"/><path d="M19 15V2.5a4.5 4.5 0 0 0-4.5 4.5v6a2 2 0 0 0 2 2H19Zm0 0v6.5"/>',
+    "paw": '<circle cx="6" cy="10" r="2"/><circle cx="10" cy="5.5" r="2"/><circle cx="15" cy="5.5" r="2"/><circle cx="19" cy="10" r="2"/><path d="M12.5 11.5c-2.8 0-6 3.5-6 6.2 0 1.7 1.4 2.8 3 2.8 1.2 0 2-.6 3-.6s1.8.6 3 .6c1.6 0 3-1.1 3-2.8 0-2.7-3.2-6.2-6-6.2Z"/>',
+    "box": '<path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8M7.5 5.5l9 5"/>',
+    "camera": '<path d="M14.5 4.5h-5L7.5 7H4.5A2 2 0 0 0 2.5 9v9a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2-2.5Z"/><circle cx="12" cy="13" r="3.5"/>',
+    "sparkles": '<path d="M12 3.5 13.6 8.4 18.5 10l-4.9 1.6L12 16.5l-1.6-4.9L5.5 10l4.9-1.6L12 3.5Z"/><path d="M19 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2ZM5 3.5l.5 1.5 1.5.5-1.5.5L5 7.5 4.5 6 3 5.5 4.5 5 5 3.5Z"/>',
+    "play": '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5v-7Z"/>',
 }
 
 
@@ -341,19 +419,21 @@ def phone(screen: str, label: str, size: str = "lg") -> str:
 # ---------------------------------------------------------------------------------------------------------------
 
 def auth_links(config: dict, where: str) -> str:
-    """Log in and Register appear only when a verified destination is configured (no dead buttons)."""
-    out = []
-    links = config["links"]
-    if links["login"]:
-        out.append(f'<a class="nav-link {where}-login" {link_attrs(links["login"])}>Log in</a>')
-    if links["register"]:
-        out.append(f'<a class="button button--ghost button--sm {where}-register" {link_attrs(links["register"])}>Register</a>')
-    return "\n".join(out)
+    """One Sign in control (Landing V4 §7.1): the same passwordless flow signs people in and creates accounts.
+    Shown only when a verified destination is configured (no dead buttons)."""
+    url = config["links"]["login"] or config["links"]["register"]
+    if not url:
+        return ""
+    return f'<a class="nav-link {where}-signin" {link_attrs(url)} data-cta="sign-in" data-section="header">Sign in</a>'
 
 
 def secondary_cta(config: dict) -> str:
-    url = config["links"]["register"]
-    return f'<a class="button button--ghost" {link_attrs(url)}>Create account</a>' if url else ""
+    """A registration-minded CTA that opens the same unified sign-in flow."""
+    url = config["links"]["register"] or config["links"]["login"]
+    if not url:
+        return ""
+    return (f'<a class="button button--ghost button--lg" {link_attrs(url)} data-cta="start-free" data-section="final">'
+            'Start for free</a>')
 
 
 def demo_url(config: dict) -> str:
@@ -372,8 +452,182 @@ def demo_cta(config: dict, where: str) -> str:
         return ""
     label = esc(config["demo"].get("label", "Try the demo"))
     if where == "nav":
-        return f'<li><a class="nav-link nav-link--demo" {link_attrs(url)}>{label}</a></li>'
-    return f'<a class="button button--secondary button--lg" {link_attrs(url)} data-demo-cta="{where}">{label}</a>'
+        return f'<li><a class="nav-link nav-link--demo" {link_attrs(url)} data-cta="demo" data-section="nav">{label}</a></li>'
+    return (f'<a class="button button--secondary button--lg" {link_attrs(url)} data-demo-cta="{where}" data-cta="demo" '
+            f'data-section="{where}">{label}</a>')
+
+
+def scenario_url(config: dict, scenario: str) -> str:
+    """Try this list: the demo entry with an allowlisted scenario id (only once the demo supports scenarios)."""
+    base = demo_url(config)
+    if not base or not config["demo"].get("scenarios"):
+        return ""
+    if scenario not in USE_CASE_IDS:
+        raise ConfigError(f"unknown demo scenario {scenario!r}")
+    return f"{base}?scenario={scenario}"
+
+
+def available(config: dict) -> list[str]:
+    by_id = {p["id"]: p for p in config["platforms"]}
+    return [pid for pid in DOWNLOAD_PLATFORMS if by_id[pid]["status"] == "available"]
+
+
+PLATFORM_NAMES = {"windows": "Windows", "web": "Web", "android": "Android"}
+
+
+def listing(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def hero_lede(config: dict) -> str:
+    """Landing V4 §2.1, naming only platforms whose availability is verified in this environment."""
+    base = "From shopping lists to travel plans, study goals and everyday routines, Alondra1 helps you stay organized"
+    ready = available(config)
+    if not ready:
+        return base + "."
+    suffix = " (test versions)" if config.get("environment") == "dev" else ""
+    return f"{base} across {listing([PLATFORM_NAMES[p] for p in ready])}{suffix}."
+
+
+# Section 3 copy per platform: label, icon, benefit, call to action.
+SHOWCASE = {
+    "windows": ("Windows", "monitor", "At your desk: To-do with Mail, Calendar, Notes and Contacts.", "Get Windows app"),
+    "web": ("Web", "monitor", "Anywhere, in your browser. Nothing to install.", "Open Web App"),
+    "android": ("Android", "phone", "On the go: your lists, notes and calendar in your pocket.", "Get Android app"),
+}
+
+
+def screenshot_img(shot: dict, sizes: str, lazy: bool = True) -> str:
+    files = shot["files"]
+    widest = max(files, key=int)
+    srcset = ", ".join(f"/images/{esc(name)} {int(w)}w" for w, name in sorted(files.items(), key=lambda kv: int(kv[0])))
+    loading = ' loading="lazy"' if lazy else ""
+    return (f'<img src="/images/{esc(files[widest])}" srcset="{srcset}" sizes="{sizes}" alt="{esc(shot["alt"])}" '
+            f'width="{shot["width"]}" height="{shot["height"]}"{loading} decoding="async">')
+
+
+SHOT_SIZES = {"android": "(min-width: 1024px) 300px, 70vw", "windows": "(min-width: 1024px) 560px, 92vw",
+              "web": "(min-width: 1024px) 560px, 92vw"}
+
+
+def platform_previews(config: dict) -> str:
+    """Section 3: one preview per platform with its real screenshot (when captured), truthful status and its CTA.
+    Native apps lead to their Downloads card; the Web app link is direct."""
+    by_id = {p["id"]: p for p in config["platforms"]}
+    out = []
+    for pid in DOWNLOAD_PLATFORMS:
+        p = by_id[pid]
+        label, icon_name, benefit, cta_label = SHOWCASE[pid]
+        shot = config.get("screenshots", {}).get(pid)
+        figure = f'<div class="preview-shot">{screenshot_img(shot, SHOT_SIZES[pid])}</div>' if shot else ""
+        is_available = p["status"] == "available"
+        if pid == "web" and is_available:
+            action = (f'<a class="button button--secondary button--sm" {link_attrs(p["downloadUrl"])} '
+                      f'data-platform-cta="web">{esc(cta_label)}</a>')
+        elif pid == "web":
+            action = f'<span class="status status--{esc(p["status"])}">{STATUS_TEXT[p["status"]]}</span>'
+        else:
+            text = cta_label if is_available else f"{label}: {STATUS_TEXT[p['status']].lower()}"
+            action = (f'<a class="button button--secondary button--sm" href="/downloads/#{esc(pid)}" '
+                      f'data-platform-cta="{esc(pid)}">{esc(text)}</a>')
+        badge = ' <span class="preview-badge">Test version</span>' if is_available and config.get("environment") == "dev" else ""
+        kind = "" if shot else " preview--text"
+        out.append(f"""<li class="preview preview--{esc(pid)}{kind}" data-preview="{esc(pid)}">
+  {figure}
+  <div class="preview-body">
+    <h3 class="preview-name"><span class="preview-icon">{icon(icon_name, "icon", 22)}</span>{esc(label)}{badge}</h3>
+    <p class="preview-text">{esc(benefit)}</p>
+    {action}
+  </div>
+</li>""")
+    return "\n".join(out)
+
+
+def use_cases_html(config: dict) -> str:
+    """Section 4: 14 cards from the catalog. Each checklist is real HTML: visitors can tick tasks; nothing is sent."""
+    cards = []
+    for case in config["useCases"]:
+        cid = esc(case["id"])
+        done = sum(1 for t in case["tasks"] if t["completed"])
+        rows = "".join(
+            f'<li><label class="uc-task"><input type="checkbox" data-task="{esc(t["id"])}"'
+            f'{" checked" if t["completed"] else ""}><span class="uc-box" aria-hidden="true">{icon("check", "uc-tick", 14)}'
+            f'</span><span class="uc-task-title">{esc(t["title"])}</span></label></li>'
+            for t in case["tasks"])
+        url = scenario_url(config, case["id"])
+        cta = ""
+        if url:
+            cta = (f'<a class="uc-try" {link_attrs(url)} data-scenario-cta="{cid}">Try this list'
+                   f'<span class="visually-hidden">: {esc(case["listTitle"])}</span>{icon("chevron_right", "icon icon--sm", 16)}</a>')
+        cards.append(f"""<li class="uc-card uc--{esc(case["accent"])}" data-scenario="{cid}">
+  <p class="uc-label"><span class="uc-icon">{icon(case["icon"], "icon", 22)}</span>{esc(case["label"])}</p>
+  <h3 class="uc-headline">{esc(case["headline"])}</h3>
+  <p class="uc-desc">{esc(case["description"])}</p>
+  <div class="uc-list" role="group" aria-labelledby="uc-{cid}-title">
+    <div class="uc-list-head"><p class="uc-list-title" id="uc-{cid}-title">{esc(case["listTitle"])}</p>
+      <span class="uc-count" data-count aria-live="polite">{done} of 5 done</span></div>
+    <progress class="uc-progress" max="5" value="{done}" aria-hidden="true"></progress>
+    <ul class="uc-tasks">{rows}</ul>
+  </div>
+  {cta}
+</li>""")
+    return "\n".join(cards)
+
+
+MAGIC_EXAMPLE = ("Help me prepare for a week-long summer vacation.",
+                 ["Check travel documents", "Book accommodation", "Plan transport", "Create a packing list",
+                  "Prepare home before leaving"])
+
+
+def magic_lists(config: dict) -> str:
+    """Section 6: a fixed example of Plan for me. Nothing is generated here: no model call from the landing page."""
+    prompt, tasks = MAGIC_EXAMPLE
+    rows = "".join(f'<li>{icon("check", "plan-check", 18)}<span>{esc(t)}</span></li>' for t in tasks)
+    web = config.get("webApp", {})
+    cta = ""
+    if web.get("enabled") and config.get("webAppUrl"):
+        cta = (f'<a class="button button--secondary" {link_attrs(config["webAppUrl"])} data-cta="plan-for-me" '
+               'data-section="magic-lists">Use Plan for me in the Web app</a>')
+    return f"""<!-- 6. Magic Lists: Plan for me, shown with a fixed example -->
+    <section class="section magic-section" id="plan-for-me" aria-labelledby="magic-title">
+      <div class="container magic-inner">
+        <div class="magic-copy">
+          <p class="eyebrow eyebrow--icon">{icon("sparkles", "icon icon--sm", 18)} Plan for me</p>
+          <h2 id="magic-title">From an idea to a plan in seconds.</h2>
+          <p class="section-intro">Describe what you want to get done, and Plan for me suggests a list you can edit before
+            anything is saved. It needs an account, and your plan sets how many lists you can make.</p>
+          {cta}
+        </div>
+        <figure class="magic-example">
+          <figcaption class="magic-tag">Example</figcaption>
+          <p class="magic-prompt"><span class="visually-hidden">Example request: </span>“{esc(prompt)}”</p>
+          <p class="magic-result-title">Summer vacation</p>
+          <ul class="magic-result" aria-label="Example result">{rows}</ul>
+        </figure>
+      </div>
+    </section>"""
+
+
+def demo_section(config: dict) -> str:
+    """Section 7: the interactive demo, only where it runs."""
+    url = demo_url(config)
+    if not url:
+        return ""
+    label = esc(config["demo"].get("label", "Try the demo"))
+    points = ["No account, no email, nothing to install.", "The real Web app with sample lists, notes and a calendar.",
+              "Reset it whenever you like. Nothing you do leaves the demo."]
+    items = "".join(f'<li>{icon("check", "plan-check", 18)}<span>{esc(p)}</span></li>' for p in points)
+    return f"""<!-- 7. Interactive demo -->
+    <section class="section section--tint demo-section" id="demo" aria-labelledby="demo-title">
+      <div class="container demo-inner">
+        <div class="demo-copy">
+          <h2 id="demo-title">See it for yourself.</h2>
+          <p class="section-intro">Open the Web app with sample data and try everything, right in your browser.</p>
+        </div>
+        <ul class="demo-points">{items}</ul>
+        <a class="button button--primary button--lg" {link_attrs(url)} data-demo-cta="section" data-cta="demo" data-section="demo">{icon("play", "icon", 20)}{label}</a>
+      </div>
+    </section>"""
 
 
 def web_app_cta(config: dict) -> str:
@@ -428,52 +682,59 @@ PLATFORM_ICON = {"windows": "monitor", "macos": "laptop", "android": "phone", "i
                  "web": "monitor"}
 
 
+DOWNLOAD_COPY = {
+    "windows": ("Download for Windows", "Your tasks with Mail, Calendar, Notes and Contacts on your PC."),
+    "web": ("Open Web App", "No installation. Your lists in any browser, wherever you are."),
+    "android": ("Get Android App", "Your lists, notes and calendar on your phone."),
+}
+
+
 def platforms_html(config: dict, ids: tuple[str, ...] = DOWNLOAD_PLATFORMS) -> str:
-    """Platform cards in the given order; each card is the target of its own deep link (/downloads/#windows)."""
+    """Downloads page cards (Landing V4 §3.1), in the given order; each is the target of its own deep link
+    (/downloads/#windows). Only verified destinations get an action; the rest show their status."""
     by_id = {p["id"]: p for p in config["platforms"]}
+    demo = demo_url(config)
     cards = []
     for pid in ids:
         p = by_id[pid]
         status = p["status"]
-        subtitle = f'<span class="platform-sub">{esc(p["subtitle"])}</span>' if p.get("subtitle") else ""
+        action_label, benefit = DOWNLOAD_COPY[pid]
+        facts = []
+        if p.get("channel"):
+            facts.append(f'<li class="platform-channel">{esc(p["channel"])}</li>')
+        if p.get("requirements"):
+            facts.append(f"<li>{esc(p['requirements'])}</li>")
         if p.get("modules"):
-            subtitle += f'<span class="platform-modules">{esc(", ".join(p["modules"]))}</span>'
+            facts.append(f'<li>{esc(", ".join(p["modules"]))}</li>')
         if p.get("note"):
-            subtitle += f'<span class="platform-note">{esc(p["note"])}</span>'
-        if status == "available" and p["id"] == "web":
-            action = (f'<a class="button button--primary button--sm" {link_attrs(p["downloadUrl"])} '
-                      f'aria-label="Open the Alondra1 Web app">Open</a>')
-        elif status == "available":
-            action = (f'<a class="button button--primary button--sm" {link_attrs(p["downloadUrl"])} '
-                      f'aria-label="Download Alondra1 for {esc(p["label"])}">Download</a>')
+            facts.append(f'<li class="platform-note">{esc(p["note"])}</li>')
+        links = []
+        if status == "available" and p.get("releaseUrl"):
+            links.append(f'<a {link_attrs(p["releaseUrl"])}>Release notes</a>')
+        if status == "available" and p.get("checksumUrl"):
+            links.append(f'<a {link_attrs(p["checksumUrl"])}>SHA-256 checksum</a>')
+        actions = []
+        if status == "available":
+            kind = "web" if pid == "web" else "download"
+            actions.append(f'<a class="button button--primary" {link_attrs(p["downloadUrl"])} data-acquire="{esc(pid)}" '
+                           f'data-action="{kind}">{esc(action_label)}</a>')
+            if pid == "web" and demo:
+                actions.append(f'<a class="button button--secondary" {link_attrs(demo)} data-acquire="web" data-action="demo">'
+                               f'{esc(config["demo"].get("label", "Try the demo"))}</a>')
         else:
-            action = f'<span class="status status--{esc(status)}">{STATUS_TEXT[status]}</span>'
-        cards.append(f"""<li class="platform platform--{esc(status)}" id="{esc(p["id"])}" data-platform="{esc(p["id"])}" data-status="{esc(status)}">
-  <span class="platform-icon">{icon(PLATFORM_ICON[p["id"]], "icon", 28)}</span>
-  <span class="platform-text"><span class="platform-name">{esc(p["label"])}</span>{subtitle}</span>
-  {action}
+            actions.append(f'<span class="status status--{esc(status)}">{STATUS_TEXT[status]}</span>')
+        shot = config.get("screenshots", {}).get(pid)
+        figure = f'<div class="platform-shot">{screenshot_img(shot, SHOT_SIZES[pid])}</div>' if shot else ""
+        cards.append(f"""<li class="platform platform--{esc(status)}" id="{esc(pid)}" data-platform="{esc(pid)}" data-status="{esc(status)}">
+  {figure}
+  <span class="platform-icon">{icon(PLATFORM_ICON[pid], "icon", 28)}</span>
+  <h2 class="platform-name">{esc(p["label"])}<span class="platform-suggested" hidden>Suggested for this device</span></h2>
+  <p class="platform-sub">{esc(benefit)}</p>
+  <ul class="platform-facts">{"".join(facts)}</ul>
+  <div class="platform-actions">{"".join(actions)}</div>
+  {f'<p class="platform-links">{" · ".join(links)}</p>' if links else ""}
 </li>""")
     return "\n".join(cards)
-
-
-def download_teaser(config: dict) -> str:
-    """One truthful line for the home page's legacy #download anchor."""
-    by_id = {p["id"]: p for p in config["platforms"]}
-    names = {"windows": "on Windows", "web": "in your browser", "android": "on Android"}
-    ready = [names[pid] for pid in DOWNLOAD_PLATFORMS if by_id[pid]["status"] == "available"]
-    if not ready:
-        return "Alondra1 for Windows, the Web and Android is coming soon."
-    joined = ready[0] if len(ready) == 1 else ", ".join(ready[:-1]) + " and " + ready[-1]
-    return f"Alondra1 runs {joined}. Find the right version on the Downloads page."
-
-
-def download_demo(config: dict) -> str:
-    """On the Downloads page: the demo stays a direct link (never routed through Downloads)."""
-    url = demo_url(config)
-    if not url:
-        return ""
-    return (f'<p class="downloads-demo">Not sure yet? <a {link_attrs(url)}>'
-            f'{esc(config["demo"].get("label", "Try the demo"))}</a> in your browser, without an account.</p>')
 
 
 def fill(template: str, values: dict[str, str]) -> str:
@@ -636,14 +897,19 @@ def render(config: dict, css: str, js: str, year: int, analytics: str = "") -> s
     values = page_values(config, css, js, year, analytics, "home")
     values.update({
         "SECONDARY_CTA": secondary_cta(config),
-        "WEB_APP_CTA": web_app_cta(config),
         "DEMO_CTA_HERO": demo_cta(config, "hero"),
         "DEMO_CTA_FINAL": demo_cta(config, "final"),
         "DEV_NOTES": dev_notes(config),
         "PLANS_NOTE": plans_note(config),
         "HERO_PHONE": phone("myday", "Illustration of the Alondra1 mobile to-do app showing My Day with four personal tasks"),
+        "HERO_LEDE": esc(hero_lede(config)),
+        "SHOWCASE_INTRO": "Use Alondra1 on Windows at your desk, on the web anywhere, and on Android on the go.",
+        "PLATFORM_PREVIEWS": platform_previews(config),
+        "UC_COUNT": str(len(config["useCases"])),
+        "USE_CASES": use_cases_html(config),
+        "MAGIC_LISTS": magic_lists(config),
+        "DEMO_SECTION": demo_section(config),
         "PLANS": plans_html(config),
-        "DOWNLOAD_TEASER": esc(download_teaser(config)),
     })
     return tidy(fill(TEMPLATE.read_text(encoding="utf-8"), values))
 
@@ -651,11 +917,7 @@ def render(config: dict, css: str, js: str, year: int, analytics: str = "") -> s
 def render_downloads(config: dict, css: str, js: str, year: int, analytics: str = "") -> str:
     """The dedicated Downloads page (/downloads/): where Downloads and every Get App lead."""
     values = page_values(config, css, js, year, analytics, "downloads")
-    values.update({
-        "DOWNLOAD_CARDS": platforms_html(config),
-        "DOWNLOAD_DEMO": download_demo(config),
-        "SHOWCASE_PHONE": phone("groceries", "Illustration of the Alondra1 mobile to-do app showing a groceries list", "md"),
-    })
+    values.update({"DOWNLOAD_CARDS": platforms_html(config)})
     return tidy(fill(DOWNLOADS_TEMPLATE.read_text(encoding="utf-8"), values))
 
 

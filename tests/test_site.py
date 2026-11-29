@@ -231,12 +231,20 @@ class PlatformRules(unittest.TestCase):
 
     def test_download_button_only_for_available(self):
         good = config()
-        good["platforms"][0].update(status="available", downloadUrl="https://example.com/Alondra1-setup.exe")
+        good["platforms"][0].update(status="available", downloadUrl="https://example.com/Alondra1-setup.exe",
+                                    checksumUrl="https://example.com/Alondra1-setup.exe.sha256")
         html = build.platforms_html(good)
-        self.assertEqual(html.count(">Download</a>"), 1)
+        self.assertEqual(html.count(">Download for Windows</a>"), 1)
         self.assertIn('href="https://example.com/Alondra1-setup.exe"', html)
+        self.assertIn('href="https://example.com/Alondra1-setup.exe.sha256"', html)
         self.assertEqual(html.count("Coming soon"), 2, "Web and Android; macOS, iPhone and tablet are not shown")
         self.assertNotIn("macOS", html)
+
+    def test_direct_download_needs_a_checksum(self):
+        bad = config()
+        bad["platforms"][0].update(status="available", downloadUrl="https://example.com/Alondra1-setup.exe")
+        with self.assertRaises(build.ConfigError):
+            build.validate(bad)
 
 
 class LinkRules(unittest.TestCase):
@@ -271,22 +279,31 @@ class BuiltPage(unittest.TestCase):
         self.assertIn("<loc>https://alondra1.com/</loc>", (self.out / "sitemap.xml").read_text())
 
     def test_section_order(self):
-        expected = ["site-header", "hero", "features", "free-apps", "how-it-works", "pricing",
-                    "section final-cta", "download", "site-footer"]
+        # Landing V4 §3: hero, platform showcase (also the old #download anchor), use cases, features, Plan for me,
+        # (demo and the dev notes where they apply), pricing, final CTA.
+        expected = ["site-header", "hero", "download", "use-cases", "features", "plan-for-me", "pricing",
+                    "section final-cta", "site-footer"]
         self.assertEqual(self.page.order, expected)
 
     def test_hero_features_mobile_app(self):
-        hero = self.html[self.html.index('class="hero"'):self.html.index('id="features"')]
+        hero = self.html[self.html.index('class="hero"'):self.html.index('id="download"')]
         self.assertIn('data-concept="mobile-ui"', hero)
         self.assertIn("My Day", hero)
         self.assertNotIn("windows-todo", hero, "the hero must show the mobile app, not a desktop screenshot")
 
     def test_spec_copy(self):
-        for text in ("Your personal to-do companion", "Organize your day.", "Simplify your life.",
+        for text in ("Life is full of plans.", "Make them happen.",
+                     "From shopping lists to travel plans, study goals and everyday routines, Alondra1 helps you stay organized.",
+                     "Your plans, wherever you are",
+                     "Use Alondra1 on Windows at your desk, on the web anywhere, and on Android on the go.",
+                     "One app. Every part of your life.",
+                     "From everyday shopping to your next big adventure. Make room for what matters.",
+                     "From an idea to a plan in seconds.", "Help me prepare for a week-long summer vacation.",
                      "More than to-dos. All the essentials, free.", "A calmer way to manage your everyday tasks.",
-                     "Your tasks, wherever life takes you.", "Capture tasks quickly",
-                     "Plan your day", "Keep personal lists", "Stay on track"):
+                     "Capture tasks quickly", "Plan your day", "Keep personal lists", "Stay on track"):
             self.assertIn(text, self.html)
+        # Prod has no verified platform yet: the hero names none.
+        self.assertNotIn("across Windows", self.html)
 
     def test_internal_anchors_resolve(self):
         for link in self.page.links:
@@ -308,19 +325,24 @@ class BuiltPage(unittest.TestCase):
         self.assertEqual(get_app, ["/downloads/"] * 3)
 
     def test_unconfigured_auth_is_hidden(self):
-        self.assertNotIn(">Log in<", self.html)
-        self.assertNotIn(">Register<", self.html)
-        self.assertNotIn("Create account", self.html)
+        for text in (">Log in<", ">Register<", ">Sign in<", "Start for free"):
+            self.assertNotIn(text, self.html)
 
     def test_configured_auth_is_shown(self):
-        _, _, html, _ = built({"LOGIN_URL": "https://app.example.com/login",
-                               "REGISTER_URL": "https://app.example.com/register"})
-        self.assertIn('href="https://app.example.com/login"', html)
-        self.assertIn('href="https://app.example.com/register"', html)
-        self.assertIn(">Create account<", html)
+        # Landing V4 §7.1: one Sign in control in the header and the mobile menu; no separate Log in or Register.
+        _, _, html, _ = built({"LOGIN_URL": "https://app.example.com/auth", "REGISTER_URL": "https://app.example.com/auth"})
+        self.assertEqual(html.count(">Sign in</a>"), 2)
+        self.assertNotIn(">Log in<", html)
+        self.assertNotIn(">Register<", html)
+        self.assertIn('href="https://app.example.com/auth"', html)
+        self.assertIn(">Start for free</a>", html)
+        nav = re.search(r'<a class="nav-link header-signin"[^>]*>Sign in</a>\s*</div>\s*<a class="button button--primary button--sm" href="/downloads/">Get App</a>', html)
+        self.assertTrue(nav, "Sign in is a secondary link just before the primary Get App")
 
     def test_pricing_before_platforms_and_no_fake_prices(self):
-        self.assertLess(self.html.index('id="pricing"'), self.html.index('id="download"'))
+        self.assertLess(self.html.index('id="download"'), self.html.index('id="use-cases"'))
+        self.assertLess(self.html.index('id="use-cases"'), self.html.index('id="features"'))
+        self.assertLess(self.html.index('id="features"'), self.html.index('id="pricing"'))
         self.assertNotRegex(self.html, r"[$€£]\s?\d")
         self.assertNotIn("Lifetime", self.html)
         self.assertIn("Pricing coming soon", self.html)
@@ -329,20 +351,59 @@ class BuiltPage(unittest.TestCase):
         self.assertTrue(any("disabled" in b for b in self.page.buttons))
 
     def test_home_keeps_only_a_pointer_at_the_legacy_anchor(self):
-        # The old section id stays as the target of old /#download links, with a link for clients without JavaScript.
-        self.assertEqual(self.page.order[-2:], ["download", "site-footer"])
-        teaser = self.html[self.html.index('id="download"'):self.html.index("</section>", self.html.index('id="download"'))]
-        self.assertIn('href="/downloads/"', teaser)
-        self.assertNotIn("data-platform", self.html, "the full platform list lives on the Downloads page only")
-        self.assertIn("coming soon", teaser)
+        # The showcase keeps the old section id for /#download links, and links to Downloads without JavaScript.
+        showcase = self.html[self.html.index('id="download"'):self.html.index("</section>", self.html.index('id="download"'))]
+        self.assertIn('href="/downloads/"', showcase)
+        self.assertNotIn("data-platform=", self.html, "the full platform list lives on the Downloads page only")
+        self.assertEqual(re.findall(r'data-preview="([a-z]+)"', showcase), ["windows", "web", "android"])
+        self.assertIn('href="/downloads/#windows"', showcase)
+        self.assertIn('href="/downloads/#android"', showcase)
+        self.assertNotIn("macOS", self.html)
+
+    def test_use_cases(self):
+        cards = re.findall(r'<li class="uc-card uc--[a-z]+" data-scenario="([a-z-]+)">', self.html)
+        self.assertEqual(cards, list(build.USE_CASE_IDS))
+        self.assertEqual(len(re.findall(r'<input type="checkbox" data-task="', self.html)), 70)
+        self.assertEqual(self.html.count(" checked>"), 14 * 2 - 3)
+        self.assertIn("2 of 5 done", self.html)
+        self.assertIn('id="uc-viewport"', self.html)
+        self.assertIn('aria-label="Next examples"', self.html)
+        self.assertNotIn("Try this list", self.html, "prod has no demo; dev shows it once the demo supports scenarios")
+        uc = self.html[self.html.index('id="use-cases"'):self.html.index('id="features"')]
+        for word in ("finance", "budget", "startup", "business", "invoice"):
+            self.assertNotIn(word, uc.lower())
+
+    def test_use_case_catalog_rules(self):
+        data = json.loads(build.USE_CASES.read_text(encoding="utf-8"))
+        path = Path(tempfile.mkdtemp()) / "use-cases.json"
+        for change in (lambda d: d["useCases"].pop(),
+                       lambda d: d["useCases"][0]["tasks"].pop(),
+                       lambda d: d["useCases"][1]["tasks"][0].update(id="shopping-1"),
+                       lambda d: d["useCases"][0]["tasks"][2].update(completed=True),
+                       lambda d: d["useCases"][4].update(headline="Plan your startup budget"),
+                       lambda d: d["useCases"][0].update(icon="nope")):
+            bad = copy.deepcopy(data)
+            change(bad)
+            path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(build.ConfigError):
+                build.load_use_cases(path)
+
+    def test_plan_for_me_is_a_fixed_example(self):
+        magic = self.html[self.html.index('id="plan-for-me"'):self.html.index('id="pricing"')]
+        self.assertIn(">Example<", magic)
+        for task in build.MAGIC_EXAMPLE[1]:
+            self.assertIn(task, magic)
+        self.assertNotIn("/v1/planning", self.html + (build.STATIC / "main.js").read_text(encoding="utf-8"))
 
     def test_downloads_page(self):
         html, page = downloads(self.out)
-        self.assertEqual(page.title, "Downloads — Alondra1")
+        self.assertEqual(page.title, "Download Alondra1 for Windows and Android | Alondra1")
         self.assertEqual(page.meta["canonical"], "https://alondra1.com/downloads/")
+        self.assertIn("Your plans. On every device.", html)
+        self.assertIn("Choose how you want to use Alondra1.", html)
         self.assertEqual(re.findall(r'data-platform="([a-z]+)"', html), ["windows", "web", "android"])
         self.assertTrue({"windows", "web", "android", "main"} <= page.ids)
-        self.assertNotIn(">Download</a>", html, "prod has no verified download yet")
+        self.assertNotIn("Download for Windows</a>", html, "prod has no verified download yet")
         self.assertEqual(html.count('data-status="comingSoon"'), 3)
         self.assertNotIn("macOS", html)
         nav = html[html.index('id="primary-nav"'):html.index("</nav>")]
@@ -351,7 +412,8 @@ class BuiltPage(unittest.TestCase):
             self.assertIn(back, nav)
         self.assertIn('<a class="button button--primary button--sm" href="/downloads/">Get App</a>', html)
         self.assertIn("Cloud sync between devices is part of the Personal plan.", html)
-        self.assertIn("Choose the version of Alondra1 that works for your device.", html)
+        self.assertIn("64-bit Windows (x64)", html)
+        self.assertIn("Android 10 or later", html)
         for img in page.images:
             self.assertTrue((self.out / img["src"].lstrip("/")).exists(), img["src"])
         self.assertIn("<loc>https://alondra1.com/downloads/</loc>", (self.out / "sitemap.xml").read_text())
@@ -557,18 +619,19 @@ class EnvironmentVariants(unittest.TestCase):
             build.validate(cfg)
 
     def test_try_the_demo_on_dev_only_and_beside_the_existing_actions(self):
-        # FEATURES_EXTENSION D.2 / DEMO-01: hero, navigation (also the mobile menu) and closing section, on the dev Web
-        # origin; the existing actions stay. Prod does not show it until its demo is verified.
+        # Hero, navigation (also the mobile menu), the demo section and the closing section, on the dev Web origin; the
+        # existing actions stay. Prod does not show it until its demo is verified.
         url = "https://app.alondra1.dev/demo"
-        self.assertEqual(self.dev.count(f'href="{url}"'), 3)
-        self.assertIn('data-demo-cta="hero"', self.dev)
-        self.assertIn('data-demo-cta="final"', self.dev)
+        self.assertEqual(self.dev.count(f'href="{url}"'), 4)
+        for where in ("hero", "section", "final"):
+            self.assertIn(f'data-demo-cta="{where}"', self.dev)
         nav = self.dev[self.dev.index('id="primary-nav"'):self.dev.index("</nav>")]
         self.assertIn(url, nav)
         for kept in ("Get App", "Open Web App", "#pricing", "/downloads/"):
             self.assertIn(kept, self.dev)
         self.assertNotIn("Try the demo", self.prod)
         self.assertNotIn("/demo", self.prod)
+        self.assertNotIn('id="demo"', self.prod)
 
     def test_demo_link_is_a_plain_path_on_the_web_origin(self):
         for bad in ("https://evil.example/demo", "//evil.example", "demo?next=https://evil.example", "../x"):
@@ -584,11 +647,15 @@ class EnvironmentVariants(unittest.TestCase):
         self.assertIn('href="https://app.alondra1.dev/"', build.web_app_cta(self.dev_cfg))
         web = next(p for p in self.dev_cfg["platforms"] if p["id"] == "web")
         self.assertEqual((web["status"], web["downloadUrl"]), ("available", "https://app.alondra1.dev/"))
+        self.assertIn("across Windows, Web and Android (test versions).", self.dev)
         dev_downloads, _ = downloads(self.dev_out)
-        self.assertIn('aria-label="Open the Alondra1 Web app"', dev_downloads)
-        self.assertEqual(dev_downloads.count(">Download</a>"), 2)
+        self.assertIn(">Open Web App</a>", dev_downloads)
+        self.assertIn(">Download for Windows</a>", dev_downloads)
+        self.assertIn(">Get Android App</a>", dev_downloads)
         self.assertIn('href="https://app.alondra1.dev/demo"', dev_downloads, "the demo stays a direct link")
         self.assertIn("not code-signed", dev_downloads)
+        self.assertEqual(dev_downloads.count(">SHA-256 checksum</a>"), 2)
+        self.assertEqual(dev_downloads.count("Dev build: a test version"), 2)
         self.assertNotIn("Open Web App", self.prod)
         self.assertTrue(all(p["status"] != "available" for p in self.prod_cfg["platforms"]))
         # Dev downloads are public (owner decision 2026-11-26): the rolling dev-latest prereleases.
@@ -597,6 +664,7 @@ class EnvironmentVariants(unittest.TestCase):
             p = next(p for p in self.dev_cfg["platforms"] if p["id"] == pid)
             self.assertEqual(p["status"], "available")
             self.assertTrue(p["downloadUrl"].endswith(url))
+            self.assertEqual(p["checksumUrl"], p["downloadUrl"] + ".sha256")
         # Apps without a verified download stay "coming soon" on dev too.
         self.assertTrue(all(p["status"] == "comingSoon" for p in self.dev_cfg["platforms"] if p["id"] in ("macos", "ios", "tablet")))
 

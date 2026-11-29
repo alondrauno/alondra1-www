@@ -1,0 +1,16 @@
+{
+  "$comment": "Landing V4 §4.2: product screenshots shown on the landing and Downloads pages. Only genuine captures of the DEV builds, never edited UI. One entry per platform; a platform without an entry shows its card without a picture. Files live in public/images.",
+  "screenshots": {
+    "windows": {
+      "files": {"720": "windows-todo-720.png", "1200": "windows-todo-1200.png"},
+      "width": 1200,
+      "height": 773,
+      "alt": "The Alondra1 Windows app showing My Day in the To-do workspace",
+      "app": "alondra1-windows",
+      "build": "not recorded (added with the first landing page, 2026-11-23)",
+      "captured": "2026-11-23",
+      "fixture": "Windows demo data",
+      "viewport": "not recorded"
+    }
+  }
+}
