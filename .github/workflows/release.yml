@@ -21,7 +21,7 @@ jobs:
 
   image:
     needs: test
-    runs-on: [self-hosted, Linux]
+    runs-on: [self-hosted, Linux, local]
     permissions:
       contents: read
       packages: write
@@ -74,7 +74,7 @@ jobs:
 
   record-for-dev:
     needs: image
-    runs-on: [self-hosted, Linux]
+    runs-on: [self-hosted, Linux, local]
     environment: dev
     steps:
       - id: app
