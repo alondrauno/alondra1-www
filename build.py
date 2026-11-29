@@ -1471,6 +1471,7 @@ def build(out: Path, env: dict[str, str] | None = None, year: int | None = None,
         for slug in LEGAL_PAGES:
             if config["links"][slug] == f"/{slug}/":
                 routes.append((f"/{slug}/", render_legal(slug, config, legal, assets, year, bool(missing))))
+    routes = resolve_links(routes, out)
     for path, text in routes:
         write(out, path, text)
     write(out, "/articles/feed.xml", feed_xml(config, articles))
@@ -1493,6 +1494,31 @@ def build(out: Path, env: dict[str, str] | None = None, year: int | None = None,
     if not login_url(config):
         print("note: login URL not configured; Sign in buttons are hidden", file=sys.stderr)
     return config
+
+
+_INTERNAL_LINK = re.compile(r'<a (?P<attrs>[^>]*?)href="(?P<href>/[^"#?]*)(?P<rest>[#?][^"]*)?"(?P<after>[^>]*)>(?P<label>.*?)</a>', re.S)
+
+
+def resolve_links(routes: list[tuple[str, str]], out: Path) -> list[tuple[str, str]]:
+    """Content is shared by every environment, but some pages exist only in one (the test information page on dev, the
+    legal pages once complete). A plain content link to a page not built here becomes its text; any other dead internal
+    link fails the build."""
+    built = {path for path, _ in routes}
+
+    def exists(href: str) -> bool:
+        return href in built or (not href.endswith("/") and (out / href.lstrip("/")).is_file())
+
+    resolved = []
+    for path, text in routes:
+        def fix(m: re.Match) -> str:
+            href = m.group("href")
+            if exists(href):
+                return m.group(0)
+            if not m.group("attrs").strip() and not m.group("after").strip():
+                return m.group("label")
+            raise ConfigError(f"{path}: link to {href}, which is not built in this environment")
+        resolved.append((path, _INTERNAL_LINK.sub(fix, text)))
+    return resolved
 
 
 def main(argv: list[str] | None = None) -> int:

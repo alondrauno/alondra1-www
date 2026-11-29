@@ -168,6 +168,20 @@ class RoutesAndNavigation(unittest.TestCase):
                     else:
                         self.assertTrue((self.out / target.lstrip("/")).exists(), f"{path}: dead link {href}")
 
+    def test_no_dead_internal_links_in_any_environment(self):
+        for env, legal in (("prod", None), ("prod", COMPLETE_LEGAL), ("dev", None)):
+            out, cfg, *_ = built(environment=env, legal=legal)
+            for path in cfg["routes"]:
+                for href in re.findall(r'href="(/[^"#?]*)', page_html(out, path)):
+                    target = out / href.strip("/") / "index.html" if href.endswith("/") else out / href.lstrip("/")
+                    self.assertTrue(href == "/" or target.exists(), f"{env} {path}: dead link {href}")
+
+    def test_content_links_to_pages_missing_here_become_text(self):
+        out, *_ = built(environment="prod")
+        faq = page_html(out, "/faq/")
+        self.assertNotIn('href="/test-information/"', faq)
+        self.assertNotIn('href="/privacy/"', faq)
+
     def test_header_has_resources_menu_and_one_sign_in(self):
         nav = self.html[self.html.index('id="primary-nav"'):self.html.index("</nav>")]
         for href in ("/features/", "/pricing/", "/downloads/", "/articles/", "/templates/", "/getting-started/", "/docs/",
