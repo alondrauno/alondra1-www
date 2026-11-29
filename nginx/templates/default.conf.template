@@ -42,6 +42,11 @@ server {
     try_files $uri =404;
   }
 
+  # Downloads moved to its own page (Landing V4 §3.1): old path-based routes lead there (relative Location).
+  location ~ ^/(downloads?|download/)$ {
+    return 301 /downloads/;
+  }
+
   location / {
     include /etc/nginx/snippets/security-headers.inc;
     include /etc/nginx/snippets/env-${ALONDRA1_ENVIRONMENT}.inc;

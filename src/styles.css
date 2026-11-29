@@ -777,3 +777,12 @@ a { color: var(--primary); }
 
 /* Dev variant only: the development and test version says so on every view. */
 .env-banner { background: var(--peach-soft); border-bottom: 1px solid var(--peach); padding: var(--s2) var(--s4); text-align: center; font-size: 0.9rem; }
+
+/* Downloads page (/downloads/) and the home page's pointer to it */
+.nav-link[aria-current="page"] { color: var(--primary); text-decoration: underline; text-underline-offset: 6px; }
+.downloads-intro h1 { font-size: clamp(2rem, 5vw, 2.8rem); }
+@media (min-width: 900px) { .platform-grid--downloads { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.platform-note { color: var(--muted); font-size: 0.82rem; margin-top: var(--s1); }
+.platform:target { outline: 2px solid var(--primary); outline-offset: 2px; }
+.downloads-demo { text-align: center; color: var(--muted); margin-top: var(--s4); }
+.downloads-demo a { color: var(--primary); }

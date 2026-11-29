@@ -1,0 +1,30 @@
+  <!-- Header / navigation (shared by the home and Downloads pages) -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="{{BRAND_HREF}}" aria-label="Alondra1 home">
+        <img src="/images/alondra1-logo-96.png" alt="" width="36" height="36">
+        <span>Alondra1</span>
+      </a>
+      <nav class="primary-nav" id="primary-nav" aria-label="Main">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="{{HOME}}#features">Features</a></li>
+          <li><a class="nav-link" href="{{HOME}}#pricing">Plans &amp; Pricing</a></li>
+          <li><a class="nav-link" href="/downloads/"{{DOWNLOADS_CURRENT}}>Downloads</a></li>
+          {{DEMO_NAV}}
+        </ul>
+        <div class="nav-auth">
+          {{AUTH_MENU}}
+        </div>
+      </nav>
+      <div class="header-actions">
+        <div class="header-auth">
+          {{AUTH_DESKTOP}}
+        </div>
+        <a class="button button--primary button--sm" href="/downloads/">Get App</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
+          <span class="menu-icon-open">{{ICON_MENU}}</span>
+          <span class="menu-icon-close">{{ICON_CLOSE}}</span>
+        </button>
+      </div>
+    </div>
+  </header>

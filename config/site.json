@@ -35,11 +35,13 @@
         },
         "windows": {
           "status": "available",
-          "downloadUrl": "https://github.com/alondrauno/alondra1-windows/releases/download/dev-latest/Alondra1-dev-setup.exe"
+          "downloadUrl": "https://github.com/alondrauno/alondra1-windows/releases/download/dev-latest/Alondra1-dev-setup.exe",
+          "note": "Test build, not code-signed: Windows may ask you to confirm before it installs."
         },
         "android": {
           "status": "available",
-          "downloadUrl": "https://github.com/alondrauno/alondra1-android/releases/download/dev-latest/Alondra1-dev.apk"
+          "downloadUrl": "https://github.com/alondrauno/alondra1-android/releases/download/dev-latest/Alondra1-dev.apk",
+          "note": "Test build (APK): Android asks you to allow installing apps from your browser."
         }
       }
     },
@@ -82,7 +84,7 @@
         "Contacts"
       ],
       "ctaLabel": "Get Started Free",
-      "ctaUrl": "#download",
+      "ctaUrl": "/downloads/",
       "featured": false,
       "enabled": true
     },
@@ -191,7 +193,9 @@
       "status": "comingSoon",
       "subtitle": "In your browser",
       "modules": [
-        "To-do"
+        "To-do",
+        "Notes",
+        "Calendar"
       ]
     }
   ]

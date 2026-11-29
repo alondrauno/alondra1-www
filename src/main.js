@@ -5,6 +5,13 @@
   root.classList.remove("no-js");
   root.classList.add("js");
 
+  // The Downloads section moved to /downloads/. Fragments never reach the server, so links to the old home page
+  // anchor (/#download, /#downloads) are handed over here; without JavaScript the anchor shows a link instead.
+  if ((location.pathname === "/" || location.pathname === "/index.html") && /^#downloads?$/i.test(location.hash)) {
+    location.replace("/downloads/");
+    return;
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     var header = document.querySelector(".site-header");
     var toggle = document.querySelector(".menu-toggle");

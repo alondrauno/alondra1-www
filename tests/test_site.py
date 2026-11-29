@@ -92,6 +92,13 @@ def built(env=None, environment=None, legal=None):
     return out, cfg, html, page
 
 
+def downloads(out):
+    html = (out / "downloads" / "index.html").read_text(encoding="utf-8")
+    page = Page()
+    page.feed(html)
+    return html, page
+
+
 class LegalPages(unittest.TestCase):
     """Privacy, Terms and Contact: drafts on dev; on prod only when complete, and analytics only with a privacy policy."""
 
@@ -228,7 +235,8 @@ class PlatformRules(unittest.TestCase):
         html = build.platforms_html(good)
         self.assertEqual(html.count(">Download</a>"), 1)
         self.assertIn('href="https://example.com/Alondra1-setup.exe"', html)
-        self.assertEqual(html.count("Coming soon"), 5)
+        self.assertEqual(html.count("Coming soon"), 2, "Web and Android; macOS, iPhone and tablet are not shown")
+        self.assertNotIn("macOS", html)
 
 
 class LinkRules(unittest.TestCase):
@@ -276,8 +284,7 @@ class BuiltPage(unittest.TestCase):
     def test_spec_copy(self):
         for text in ("Your personal to-do companion", "Organize your day.", "Simplify your life.",
                      "More than to-dos. All the essentials, free.", "A calmer way to manage your everyday tasks.",
-                     "Your tasks, wherever life takes you.",
-                     "Choose the version of Alondra1 that works for your device.", "Capture tasks quickly",
+                     "Your tasks, wherever life takes you.", "Capture tasks quickly",
                      "Plan your day", "Keep personal lists", "Stay on track"):
             self.assertIn(text, self.html)
 
@@ -291,9 +298,14 @@ class BuiltPage(unittest.TestCase):
 
     def test_header_destinations(self):
         hrefs = [l["href"] for l in self.page.links]
-        for anchor in ("#features", "#pricing", "#download"):
+        for anchor in ("#features", "#pricing", "/downloads/"):
             self.assertIn(anchor, hrefs)
-        self.assertGreaterEqual(hrefs.count("#download"), 3, "Get App in header, hero, and final CTA")
+        # Landing V4 §3.1: Downloads and every Get App (header, hero, closing section) plus the free plan lead to the
+        # Downloads page; nothing scrolls to the old section any more.
+        self.assertGreaterEqual(hrefs.count("/downloads/"), 5)
+        self.assertNotIn("#download", hrefs)
+        get_app = re.findall(r'<a [^>]*href="([^"]+)"[^>]*>Get App</a>', self.html)
+        self.assertEqual(get_app, ["/downloads/"] * 3)
 
     def test_unconfigured_auth_is_hidden(self):
         self.assertNotIn(">Log in<", self.html)
@@ -316,10 +328,41 @@ class BuiltPage(unittest.TestCase):
     def test_disabled_paid_cta_is_a_disabled_button(self):
         self.assertTrue(any("disabled" in b for b in self.page.buttons))
 
-    def test_platforms_are_last_section_and_have_no_fake_downloads(self):
+    def test_home_keeps_only_a_pointer_at_the_legacy_anchor(self):
+        # The old section id stays as the target of old /#download links, with a link for clients without JavaScript.
         self.assertEqual(self.page.order[-2:], ["download", "site-footer"])
-        self.assertNotIn(">Download</a>", self.html)
-        self.assertEqual(self.html.count('data-status="comingSoon"'), 6)
+        teaser = self.html[self.html.index('id="download"'):self.html.index("</section>", self.html.index('id="download"'))]
+        self.assertIn('href="/downloads/"', teaser)
+        self.assertNotIn("data-platform", self.html, "the full platform list lives on the Downloads page only")
+        self.assertIn("coming soon", teaser)
+
+    def test_downloads_page(self):
+        html, page = downloads(self.out)
+        self.assertEqual(page.title, "Downloads — Alondra1")
+        self.assertEqual(page.meta["canonical"], "https://alondra1.com/downloads/")
+        self.assertEqual(re.findall(r'data-platform="([a-z]+)"', html), ["windows", "web", "android"])
+        self.assertTrue({"windows", "web", "android", "main"} <= page.ids)
+        self.assertNotIn(">Download</a>", html, "prod has no verified download yet")
+        self.assertEqual(html.count('data-status="comingSoon"'), 3)
+        self.assertNotIn("macOS", html)
+        nav = html[html.index('id="primary-nav"'):html.index("</nav>")]
+        self.assertIn('href="/downloads/" aria-current="page"', nav)
+        for back in ('href="/#features"', 'href="/#pricing"'):
+            self.assertIn(back, nav)
+        self.assertIn('<a class="button button--primary button--sm" href="/downloads/">Get App</a>', html)
+        self.assertIn("Cloud sync between devices is part of the Personal plan.", html)
+        self.assertIn("Choose the version of Alondra1 that works for your device.", html)
+        for img in page.images:
+            self.assertTrue((self.out / img["src"].lstrip("/")).exists(), img["src"])
+        self.assertIn("<loc>https://alondra1.com/downloads/</loc>", (self.out / "sitemap.xml").read_text())
+
+    def test_old_download_links_are_handed_over(self):
+        js = (build.STATIC / "main.js").read_text(encoding="utf-8")
+        self.assertIn('location.replace("/downloads/")', js)
+        self.assertIn("#downloads?$", js)
+        conf = (build.ROOT / "nginx" / "templates" / "default.conf.template").read_text(encoding="utf-8")
+        self.assertIn("location ~ ^/(downloads?|download/)$", conf)
+        self.assertIn("return 301 /downloads/;", conf)
 
     def test_images_have_alt_and_dimensions(self):
         for img in self.page.images:
@@ -425,7 +468,6 @@ class Consent(unittest.TestCase):
             self.assertTrue((self.out / path.lstrip("/")).exists())
 
     def test_no_free_cloud_sync_promise(self):
-        self.assertIn("Cloud sync between devices is part of the Personal plan.", self.html)
         free_card = self.html[self.html.index('data-plan="free"'):self.html.index('data-plan="personal"')]
         self.assertNotIn("Cloud sync", free_card)
         self.assertNotIn("Archive", free_card)
@@ -523,7 +565,7 @@ class EnvironmentVariants(unittest.TestCase):
         self.assertIn('data-demo-cta="final"', self.dev)
         nav = self.dev[self.dev.index('id="primary-nav"'):self.dev.index("</nav>")]
         self.assertIn(url, nav)
-        for kept in ("Get App", "Open Web App", "#pricing", "#download"):
+        for kept in ("Get App", "Open Web App", "#pricing", "/downloads/"):
             self.assertIn(kept, self.dev)
         self.assertNotIn("Try the demo", self.prod)
         self.assertNotIn("/demo", self.prod)
@@ -542,7 +584,11 @@ class EnvironmentVariants(unittest.TestCase):
         self.assertIn('href="https://app.alondra1.dev/"', build.web_app_cta(self.dev_cfg))
         web = next(p for p in self.dev_cfg["platforms"] if p["id"] == "web")
         self.assertEqual((web["status"], web["downloadUrl"]), ("available", "https://app.alondra1.dev/"))
-        self.assertIn('aria-label="Open the Alondra1 Web app"', self.dev)
+        dev_downloads, _ = downloads(self.dev_out)
+        self.assertIn('aria-label="Open the Alondra1 Web app"', dev_downloads)
+        self.assertEqual(dev_downloads.count(">Download</a>"), 2)
+        self.assertIn('href="https://app.alondra1.dev/demo"', dev_downloads, "the demo stays a direct link")
+        self.assertIn("not code-signed", dev_downloads)
         self.assertNotIn("Open Web App", self.prod)
         self.assertTrue(all(p["status"] != "available" for p in self.prod_cfg["platforms"]))
         # Dev downloads are public (owner decision 2026-11-26): the rolling dev-latest prereleases.

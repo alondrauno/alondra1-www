@@ -30,36 +30,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   {{ENV_BANNER}}
 
-  <!-- 1. Header / navigation -->
-  <header class="site-header" id="top">
-    <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="Alondra1 home">
-        <img src="/images/alondra1-logo-96.png" alt="" width="36" height="36">
-        <span>Alondra1</span>
-      </a>
-      <nav class="primary-nav" id="primary-nav" aria-label="Main">
-        <ul class="nav-list">
-          <li><a class="nav-link" href="#features">Features</a></li>
-          <li><a class="nav-link" href="#pricing">Plans &amp; Pricing</a></li>
-          <li><a class="nav-link" href="#download">Downloads</a></li>
-          {{DEMO_NAV}}
-        </ul>
-        <div class="nav-auth">
-          {{AUTH_MENU}}
-        </div>
-      </nav>
-      <div class="header-actions">
-        <div class="header-auth">
-          {{AUTH_DESKTOP}}
-        </div>
-        <a class="button button--primary button--sm" href="#download">Get App</a>
-        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
-          <span class="menu-icon-open">{{ICON_MENU}}</span>
-          <span class="menu-icon-close">{{ICON_CLOSE}}</span>
-        </button>
-      </div>
-    </div>
-  </header>
+  {{HEADER}}
 
   <main id="main">
     <!-- 2. Hero: the mobile to-do app is the product visual on every screen size -->
@@ -70,7 +41,7 @@
           <h1 id="hero-title">Organize your day. <span class="nowrap">Simplify your life.</span></h1>
           <p class="lede">Keep groceries, appointments, home projects, and everyday plans in one calm place. Capture tasks in seconds and focus on what matters today.</p>
           <div class="cta-row">
-            <a class="button button--primary button--lg" href="#download">Get App</a>
+            <a class="button button--primary button--lg" href="/downloads/">Get App</a>
             {{DEMO_CTA_HERO}}
             {{SECONDARY_CTA}}
             {{WEB_APP_CTA}}
@@ -186,7 +157,7 @@
           <img src="/images/alondra1-logo-256.png" alt="" width="96" height="96" loading="lazy">
           <h2 id="final-title">A calmer way to manage your everyday tasks.</h2>
           <div class="cta-row cta-row--center">
-            <a class="button button--primary button--lg" href="#download">Get App</a>
+            <a class="button button--primary button--lg" href="/downloads/">Get App</a>
             {{SECONDARY_CTA}}
             {{DEMO_CTA_FINAL}}
           </div>
@@ -194,44 +165,22 @@
       </div>
     </section>
 
-    <!-- 8. Platforms: the last major section -->
-    <section class="section platforms-section" id="download" aria-labelledby="download-title">
+    <!-- 8. Downloads moved to /downloads/; this is the legacy #download anchor (main.js hands /#download over to it) -->
+    <section class="section section--tint downloads-teaser" id="download" aria-labelledby="download-title">
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">Available on your devices</p>
           <h2 id="download-title">Your tasks, wherever life takes you.</h2>
-          <p class="section-intro">Choose the version of Alondra1 that works for your device.</p>
+          <p class="section-intro">{{DOWNLOAD_TEASER}}</p>
         </div>
-        <div class="showcase">
-          <figure class="laptop">
-            <div class="laptop-screen">
-              <img src="/images/windows-todo-1200.png" srcset="/images/windows-todo-720.png 720w, /images/windows-todo-1200.png 1200w" sizes="(min-width: 1024px) 640px, 90vw" alt="The Alondra1 Windows app showing My Day in the To-do workspace" width="1200" height="773" loading="lazy">
-            </div>
-            <div class="laptop-base" aria-hidden="true"></div>
-            <figcaption>Alondra1 for Windows</figcaption>
-          </figure>
-          {{SHOWCASE_PHONE}}
+        <div class="cta-row cta-row--center">
+          <a class="button button--primary button--lg" href="/downloads/">See all downloads</a>
         </div>
-        <ul class="platform-grid">
-          {{PLATFORMS}}
-        </ul>
-        <p class="fine-print">{{ICON_LOCK}} Each device keeps its own tasks. Cloud sync between devices is part of the Personal plan.</p>
       </div>
     </section>
   </main>
 
-  <!-- 9. Footer -->
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <a class="brand brand--footer" href="#top" aria-label="Back to top">
-        <img src="/images/alondra1-logo-96.png" alt="" width="28" height="28" loading="lazy">
-        <span>Alondra1</span>
-      </a>
-      <ul class="footer-links">{{FOOTER_LINKS}}</ul>
-      {{COOKIE_SETTINGS}}
-      <p class="copyright">© <span data-year>{{YEAR}}</span> Alondra1</p>
-    </div>
-  </footer>
+  {{FOOTER}}
 
   {{CONSENT_BANNER}}
 </body>

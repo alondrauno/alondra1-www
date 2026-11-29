@@ -22,7 +22,8 @@ Tests are in `tests/` (`python -m unittest discover -s tests -t .`), run by CI a
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
-| PAGE-SEC-01 | Sections in a fixed order: header, hero, to-do benefits (`#features`), free apps (`#free-apps`), how it works (`#how-it-works`), pricing (`#pricing`), final call to action, platforms (`#download`), footer | Done | Test-enforced. |
+| PAGE-SEC-01 | Sections in a fixed order: header, hero, to-do benefits (`#features`), free apps (`#free-apps`), how it works (`#how-it-works`), pricing (`#pricing`), final call to action, a pointer to Downloads (`#download`, kept for old links), footer | Done | Test-enforced. |
+| PAGE-DL-01 | Dedicated Downloads page `/downloads/` (Landing V4 §3.1): Windows, Web and Android cards with deep links `#windows`, `#web`, `#android`; Downloads and every Get App (header, hero, closing section, free plan) lead there; Downloads is marked current on its page | Done | Old `/download`, `/downloads` and `/download/` redirect (301); `/#download` and `/#downloads` are handed over by `main.js`, and the home page anchor links there without JavaScript. In sitemap (prod). The demo stays a direct link. |
 | PAGE-HERO-01 | Hero with a phone concept of the mobile to-do screen, labeled as an illustration | Done | Replace with a real screenshot once the mobile app is published. |
 | PAGE-SHOW-01 | Device showcase with the real Windows To-do screenshot | Done | |
 | PAGE-SEO-01 | Canonical URL, Open Graph tags and image, `robots.txt`, `sitemap.xml` | Done | Per environment (`environments.<env>.siteUrl`). |

@@ -37,6 +37,8 @@ LEGAL_FIELDS = ("operatorName", "operatorAddress", "contactEmail", "privacyEmail
                 "vatId", "supervisoryAuthority", "governingLaw", "emailProvider", "effectiveDate")
 PLACEHOLDER = re.compile(r"\[[A-Z][^\]]*\]")
 TEMPLATE = ROOT / "src" / "index.html"
+DOWNLOADS_TEMPLATE = ROOT / "src" / "downloads.html"
+PARTIALS = ROOT / "src" / "partials"
 STATIC = ROOT / "src"  # styles.css, main.js
 PUBLIC = ROOT / "public"  # copied as-is
 
@@ -47,6 +49,8 @@ ENVIRONMENTS = ("dev", "prod")
 # Mail and Contacts exist only in the Windows app; no other platform may claim them (spec v1.1 section 9).
 WINDOWS_ONLY_MODULES = ("Mail", "Contacts")
 PLATFORM_STATUSES = ("available", "comingSoon", "notSupported")
+# The Downloads page (Landing V4 §3.1) shows the three supported platforms, each with its own anchor (#windows, ...).
+DOWNLOAD_PLATFORMS = ("windows", "web", "android")
 LINK_ENV = {
     "login": "LOGIN_URL",
     "register": "REGISTER_URL",
@@ -424,13 +428,18 @@ PLATFORM_ICON = {"windows": "monitor", "macos": "laptop", "android": "phone", "i
                  "web": "monitor"}
 
 
-def platforms_html(config: dict) -> str:
+def platforms_html(config: dict, ids: tuple[str, ...] = DOWNLOAD_PLATFORMS) -> str:
+    """Platform cards in the given order; each card is the target of its own deep link (/downloads/#windows)."""
+    by_id = {p["id"]: p for p in config["platforms"]}
     cards = []
-    for p in config["platforms"]:
+    for pid in ids:
+        p = by_id[pid]
         status = p["status"]
         subtitle = f'<span class="platform-sub">{esc(p["subtitle"])}</span>' if p.get("subtitle") else ""
         if p.get("modules"):
             subtitle += f'<span class="platform-modules">{esc(", ".join(p["modules"]))}</span>'
+        if p.get("note"):
+            subtitle += f'<span class="platform-note">{esc(p["note"])}</span>'
         if status == "available" and p["id"] == "web":
             action = (f'<a class="button button--primary button--sm" {link_attrs(p["downloadUrl"])} '
                       f'aria-label="Open the Alondra1 Web app">Open</a>')
@@ -439,12 +448,63 @@ def platforms_html(config: dict) -> str:
                       f'aria-label="Download Alondra1 for {esc(p["label"])}">Download</a>')
         else:
             action = f'<span class="status status--{esc(status)}">{STATUS_TEXT[status]}</span>'
-        cards.append(f"""<li class="platform platform--{esc(status)}" data-platform="{esc(p["id"])}" data-status="{esc(status)}">
+        cards.append(f"""<li class="platform platform--{esc(status)}" id="{esc(p["id"])}" data-platform="{esc(p["id"])}" data-status="{esc(status)}">
   <span class="platform-icon">{icon(PLATFORM_ICON[p["id"]], "icon", 28)}</span>
   <span class="platform-text"><span class="platform-name">{esc(p["label"])}</span>{subtitle}</span>
   {action}
 </li>""")
     return "\n".join(cards)
+
+
+def download_teaser(config: dict) -> str:
+    """One truthful line for the home page's legacy #download anchor."""
+    by_id = {p["id"]: p for p in config["platforms"]}
+    names = {"windows": "on Windows", "web": "in your browser", "android": "on Android"}
+    ready = [names[pid] for pid in DOWNLOAD_PLATFORMS if by_id[pid]["status"] == "available"]
+    if not ready:
+        return "Alondra1 for Windows, the Web and Android is coming soon."
+    joined = ready[0] if len(ready) == 1 else ", ".join(ready[:-1]) + " and " + ready[-1]
+    return f"Alondra1 runs {joined}. Find the right version on the Downloads page."
+
+
+def download_demo(config: dict) -> str:
+    """On the Downloads page: the demo stays a direct link (never routed through Downloads)."""
+    url = demo_url(config)
+    if not url:
+        return ""
+    return (f'<p class="downloads-demo">Not sure yet? <a {link_attrs(url)}>'
+            f'{esc(config["demo"].get("label", "Try the demo"))}</a> in your browser, without an account.</p>')
+
+
+def fill(template: str, values: dict[str, str]) -> str:
+    def replace(match: re.Match) -> str:
+        key = match.group(1)
+        if key not in values:
+            raise KeyError(f"template placeholder {{{{{key}}}}} has no value")
+        return values[key]
+
+    return re.sub(r"\{\{\s*([A-Z0-9_]+)\s*\}\}", replace, template)
+
+
+def chrome(config: dict, page: str, year: int) -> dict[str, str]:
+    """The shared header and footer. On the home page anchors stay on the page; elsewhere they lead back to it."""
+    home = page == "home"
+    values = {
+        "BRAND_HREF": "#top" if home else "/",
+        "BRAND_FOOTER_LABEL": "Back to top" if home else "Alondra1 home",
+        "HOME": "" if home else "/",
+        "DOWNLOADS_CURRENT": ' aria-current="page"' if page == "downloads" else "",
+        "AUTH_DESKTOP": auth_links(config, "header"),
+        "AUTH_MENU": auth_links(config, "menu"),
+        "DEMO_NAV": demo_cta(config, "nav"),
+        "FOOTER_LINKS": footer_links(config),
+        "COOKIE_SETTINGS": cookie_settings(config),
+        "YEAR": str(year),
+        "ICON_MENU": icon("menu"),
+        "ICON_CLOSE": icon("close"),
+    }
+    return {"HEADER": fill((PARTIALS / "header.html").read_text(encoding="utf-8"), values).strip(),
+            "FOOTER": fill((PARTIALS / "footer.html").read_text(encoding="utf-8"), values).strip()}
 
 
 def footer_links(config: dict) -> str:
@@ -551,44 +611,52 @@ def dev_notes(config: dict) -> str:
     </section>"""
 
 
-def render(config: dict, css: str, js: str, year: int, analytics: str = "") -> str:
-    page = TEMPLATE.read_text(encoding="utf-8")
+def page_values(config: dict, css: str, js: str, year: int, analytics: str, page: str) -> dict[str, str]:
     values = {
         "ANALYTICS": analytics,
         "SITE_URL": esc(config["siteUrl"]),
         "CSS": css,
         "JS": js,
         "YEAR": str(year),
-        "AUTH_DESKTOP": auth_links(config, "header"),
-        "AUTH_MENU": auth_links(config, "menu"),
+        "ROBOTS_META": robots_meta(config),
+        "ENV_BANNER": env_banner(config),
+        "CONSENT_BANNER": consent_banner(config),
+        **chrome(config, page, year),
+    }
+    values.update({f"ICON_{name.upper()}": icon(name) for name in ICONS})
+    return values
+
+
+def tidy(page: str) -> str:
+    # Empty placeholders leave indentation behind: no trailing whitespace in the output.
+    return re.sub(r"[ \t]+$", "", page, flags=re.MULTILINE)
+
+
+def render(config: dict, css: str, js: str, year: int, analytics: str = "") -> str:
+    values = page_values(config, css, js, year, analytics, "home")
+    values.update({
         "SECONDARY_CTA": secondary_cta(config),
         "WEB_APP_CTA": web_app_cta(config),
         "DEMO_CTA_HERO": demo_cta(config, "hero"),
         "DEMO_CTA_FINAL": demo_cta(config, "final"),
-        "DEMO_NAV": demo_cta(config, "nav"),
-        "ROBOTS_META": robots_meta(config),
-        "ENV_BANNER": env_banner(config),
         "DEV_NOTES": dev_notes(config),
         "PLANS_NOTE": plans_note(config),
         "HERO_PHONE": phone("myday", "Illustration of the Alondra1 mobile to-do app showing My Day with four personal tasks"),
-        "SHOWCASE_PHONE": phone("groceries", "Illustration of the Alondra1 mobile to-do app showing a groceries list", "md"),
         "PLANS": plans_html(config),
-        "PLATFORMS": platforms_html(config),
-        "FOOTER_LINKS": footer_links(config),
-        "CONSENT_BANNER": consent_banner(config),
-        "COOKIE_SETTINGS": cookie_settings(config),
-    }
-    values.update({f"ICON_{name.upper()}": icon(name) for name in ICONS})
+        "DOWNLOAD_TEASER": esc(download_teaser(config)),
+    })
+    return tidy(fill(TEMPLATE.read_text(encoding="utf-8"), values))
 
-    def replace(match: re.Match) -> str:
-        key = match.group(1)
-        if key not in values:
-            raise KeyError(f"template placeholder {{{{{key}}}}} has no value")
-        return values[key]
 
-    page = re.sub(r"\{\{\s*([A-Z0-9_]+)\s*\}\}", replace, page)
-    # Empty placeholders leave indentation behind: no trailing whitespace in the output.
-    return re.sub(r"[ \t]+$", "", page, flags=re.MULTILINE)
+def render_downloads(config: dict, css: str, js: str, year: int, analytics: str = "") -> str:
+    """The dedicated Downloads page (/downloads/): where Downloads and every Get App lead."""
+    values = page_values(config, css, js, year, analytics, "downloads")
+    values.update({
+        "DOWNLOAD_CARDS": platforms_html(config),
+        "DOWNLOAD_DEMO": download_demo(config),
+        "SHOWCASE_PHONE": phone("groceries", "Illustration of the Alondra1 mobile to-do app showing a groceries list", "md"),
+    })
+    return tidy(fill(DOWNLOADS_TEMPLATE.read_text(encoding="utf-8"), values))
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -660,6 +728,9 @@ def build(out: Path, env: dict[str, str] | None = None, year: int | None = None,
     year = year or _dt.date.today().year
     analytics = analytics_tags(config, out)
     (out / "index.html").write_text(render(config, css, js, year, analytics), encoding="utf-8", newline="\n")
+    (out / "downloads").mkdir(parents=True, exist_ok=True)
+    (out / "downloads" / "index.html").write_text(render_downloads(config, css, js, year, analytics),
+                                                  encoding="utf-8", newline="\n")
     legal_paths = []
     if publish_legal:
         for slug in LEGAL_PAGES:
@@ -681,6 +752,7 @@ def build(out: Path, env: dict[str, str] | None = None, year: int | None = None,
             '<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             f"  <url><loc>{site}/</loc></url>\n"
+            f"  <url><loc>{site}/downloads/</loc></url>\n"
             + "".join(f"  <url><loc>{site}{path}</loc></url>\n" for path in legal_paths)
             + "</urlset>\n", encoding="utf-8", newline="\n")
     not_found = (ROOT / "src" / "404.html").read_text(encoding="utf-8").replace("{{CSS}}", css)
