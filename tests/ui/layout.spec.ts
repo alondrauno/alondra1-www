@@ -165,23 +165,24 @@ test("T08 resize keeps the first visible card and whole cards", async ({ page })
   expect(ids).toContain("fitness"); // the 7th example stays on screen
 });
 
-test("T13 feature rows: equal text and image columns on desktop, stacked on phones", async ({ page }) => {
+test("T13 feature rows: the same screenshot width in every row (3/5 of the row), stacked on phones", async ({ page }) => {
   await page.goto("/");
   const rows = page.locator(".feature-row");
   const count = await rows.count();
   for (let i = 0; i < count; i++) {
-    const copy = (await rows.nth(i).locator(".feature-copy").boundingBox())!;
+    const row = (await rows.nth(i).boundingBox())!;
     const shot = (await rows.nth(i).locator(".shot").boundingBox())!;
-    expect(Math.abs(copy.width - shot.width), `row ${i + 1} column widths`).toBeLessThanOrEqual(2);
+    expect(shot.width / row.width, `row ${i + 1} image share`).toBeGreaterThan(0.55);
   }
   const shots = (await boxes(page, ".feature-row .shot")).map((b) => b.width);
   if (shots.length) expect(spread(shots)).toBeLessThanOrEqual(2);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (let i = 0; i < count; i++) {
-    const copy = (await rows.nth(i).locator(".feature-copy").boundingBox())!;
-    const shot = (await rows.nth(i).locator(".shot").boundingBox())!;
-    expect(shot.y).toBeGreaterThan(copy.y);
-  }
+  await settle(page);
+  const stacked = await rows.evaluateAll((all) => all.map((r) => {
+    const copy = r.querySelector(".feature-copy")!.getBoundingClientRect(), shot = r.querySelector(".shot")!.getBoundingClientRect();
+    return shot.top >= copy.bottom - 1;
+  }));
+  expect(stacked).toEqual(stacked.map(() => true));
 });
 
 // T06/T07/§11.1: displayed screenshots keep the native aspect ratio (≤ 1 %) and are never cropped.

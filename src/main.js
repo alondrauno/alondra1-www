@@ -17,8 +17,18 @@
   function effective(choice) {
     return choice === "system" ? (darkQuery && darkQuery.matches ? "dark" : "light") : choice;
   }
+  // Product screenshots: load only the set for the effective theme (the other one when the visitor switches).
+  function loadShots(theme) {
+    var nodes = document.querySelectorAll(".shot--" + theme + " [data-srcset], .shot--" + theme + " img[data-src]");
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.hasAttribute("data-srcset")) { el.setAttribute("srcset", el.getAttribute("data-srcset")); el.removeAttribute("data-srcset"); }
+      if (el.hasAttribute("data-src")) { el.setAttribute("src", el.getAttribute("data-src")); el.removeAttribute("data-src"); }
+    }
+  }
   function applyTheme(choice) {
     var theme = effective(choice);
+    if (document.readyState !== "loading") loadShots(theme);
     root.setAttribute("data-theme", theme);
     root.setAttribute("data-theme-choice", choice);
     root.style.colorScheme = theme;
@@ -44,6 +54,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    loadShots(root.getAttribute("data-theme") || "light");
     var header = document.querySelector(".site-header");
     var toggle = document.querySelector(".menu-toggle");
     var nav = document.getElementById("primary-nav");

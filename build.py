@@ -517,25 +517,32 @@ def _srcset(files: dict) -> str:
     return ", ".join(f"/images/{esc(name)} {int(w)}w" for w, name in sorted(files.items(), key=lambda kv: int(kv[0])))
 
 
+PLACEHOLDER_IMG = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+
+
 def shot_pair(config: dict, sid: str, sizes: str) -> str:
-    """The light and the dark capture of one screen. CSS shows the one for the effective theme; both are lazy, so a
-    hidden one is never downloaded (T31), and width/height reserve the space (no layout shift)."""
+    """The light and the dark capture of one screen. Only the effective theme's set is downloaded (T31): the real
+    sources sit in data- attributes and main.js loads the active set (and the other one when the visitor switches);
+    without JavaScript the light capture is shown. width/height reserve the space, so nothing shifts."""
     shot = config["screenshots"][sid]
     out = []
     for theme in THEMES:
         entry = shot["themes"][theme]
         files = entry["files"]
         widest = files[max(files, key=int)]
-        img = (f'<img src="/images/{esc(widest)}" srcset="{_srcset(files)}" sizes="{sizes}" alt="{esc(shot["alt"])}" '
-               f'width="{entry["width"]}" height="{entry["height"]}" loading="lazy" decoding="async" '
+        img = (f'<img src="{PLACEHOLDER_IMG}" data-src="/images/{esc(widest)}" data-srcset="{_srcset(files)}" sizes="{sizes}" '
+               f'alt="{esc(shot["alt"])}" width="{entry["width"]}" height="{entry["height"]}" decoding="async" '
                f'data-theme-shot="{theme}">')
-        out.append(f'<picture class="shot--{theme}"><source type="image/webp" srcset="{_srcset(entry["webp"])}" '
+        out.append(f'<picture class="shot--{theme}"><source type="image/webp" data-srcset="{_srcset(entry["webp"])}" '
                    f'sizes="{sizes}">{img}</picture>')
-    return "".join(out)
+    light = shot["themes"]["light"]
+    fallback = (f'<noscript><img src="/images/{esc(light["files"][max(light["files"], key=int)])}" alt="{esc(shot["alt"])}" '
+                f'width="{light["width"]}" height="{light["height"]}" loading="lazy"></noscript>')
+    return "".join(out) + fallback
 
 
-SHOT_SIZES = {"android": "(min-width: 1024px) 300px, 70vw", "windows": "(min-width: 1024px) 560px, 92vw",
-              "web": "(min-width: 1024px) 560px, 92vw"}
+SHOT_SIZES = {"android": "(min-width: 1024px) 300px, 70vw", "windows": "(min-width: 1024px) 700px, 92vw",
+              "web": "(min-width: 1024px) 700px, 92vw"}
 STATUS_TEXT = {"available": "Available", "comingSoon": "Coming soon", "notSupported": "Not available"}
 PLATFORM_ICON = {"windows": "monitor", "macos": "laptop", "android": "phone", "ios": "phone", "tablet": "tablet",
                  "web": "globe"}

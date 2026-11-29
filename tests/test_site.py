@@ -851,3 +851,37 @@ class DesignTokens(unittest.TestCase):
     def test_pinned_version(self):
         self.assertEqual(design_lint.pinned_problems(), [])
         self.assertEqual(build.design_version(), self.colors["$version"])
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# AL1-SPEC-0014 T35: the local gate refuses missing, stale, failed and mismatched reports
+# ---------------------------------------------------------------------------------------------------------------
+
+import quality_gate  # noqa: E402  (tools/ is on sys.path above)
+
+
+class QualityGate(unittest.TestCase):
+    good = {"tree": "a" * 40, "configHash": "c1", "designSystem": "1.0.0", "status": "passed",
+            "checks": [{"name": "layout", "required": True, "status": "passed"},
+                       {"name": "visual comparison", "required": False, "status": "not_run"}]}
+
+    def test_a_matching_passing_report_is_accepted(self):
+        self.assertEqual(quality_gate.problems_with(self.good, "a" * 40, "c1", "1.0.0"), [])
+
+    def test_refusals(self):
+        cases = {
+            "missing": (None, "a" * 40, "c1", "1.0.0"),
+            "stale tree": (self.good, "b" * 40, "c1", "1.0.0"),
+            "changed test configuration": (self.good, "a" * 40, "c2", "1.0.0"),
+            "changed design system": (self.good, "a" * 40, "c1", "1.1.0"),
+            "failed": ({**self.good, "status": "failed"}, "a" * 40, "c1", "1.0.0"),
+            "skipped required check": ({**self.good, "checks": [{"name": "a11y", "required": True, "status": "not_run"}]},
+                                       "a" * 40, "c1", "1.0.0"),
+        }
+        for name, args in cases.items():
+            self.assertTrue(quality_gate.problems_with(*args), name)
+
+    def test_ui_paths_cover_styles_tokens_and_tests(self):
+        for path in ("src/styles.css", "design/tokens/colors.json", "tests/ui/layout.spec.ts", "public/images/x.png",
+                     "playwright.config.ts", "config/site.json"):
+            self.assertTrue(path.startswith(quality_gate.UI_PATHS), path)

@@ -4,7 +4,7 @@
 
 [![ci](https://github.com/alondrauno/alondra1-www/actions/workflows/ci.yml/badge.svg)](https://github.com/alondrauno/alondra1-www/actions/workflows/ci.yml)
 
-The one-page marketing site for **alondra1.com**: a personal to-do app first, with Mail, Calendar, Notes, and Contacts included free, and paid plans that add cloud sync, archive and shared spaces. It is a static site built by a small standard-library Python script and served by unprivileged nginx in its own container. One image contains a `dev` and a `prod` variant; [alondra1-infra](https://github.com/alondrauno/alondra1-infra) deploys it on its own landing server per environment (alondra1.dev, alondra1.com) behind Cloudflare.
+The public website for **alondra1.com**: a personal to-do app first; Mail, Calendar, Notes and Contacts are secondary extras of the Windows app; paid plans add sync, files on tasks and Plan for me. Light, dark and system themes; colors come only from the pinned Alondra1 design system (`design/`). It is a static site built by a small standard-library Python script and served by unprivileged nginx in its own container. One image contains a `dev` and a `prod` variant; [alondra1-infra](https://github.com/alondrauno/alondra1-infra) deploys it on its own landing server per environment (alondra1.dev, alondra1.com) behind Cloudflare.
 
 | Mobile (375 px) | Desktop (1440 px) |
 | --- | --- |
@@ -33,6 +33,23 @@ curl http://127.0.0.1:8080/healthz                # ok
 ```
 
 The image build runs the tests first, so a page that breaks a content rule never becomes an image.
+
+## UI quality gate (AL1-SPEC-0014)
+
+Every UI-affecting change passes the gate on the staged snapshot before it is committed, and again in CI:
+
+```sh
+git config core.hooksPath .githooks     # once: pre-commit and pre-push refuse a missing or stale report
+npm ci && npx playwright install chromium firefox webkit
+python -I tools/quality_gate.py         # tests, build, design lint, HTML, layout/functional/a11y, other browsers
+npm run ui:report                       # the last report (.ui-quality/report.md)
+```
+
+The `ui:*` scripts in `package.json` run the parts on their own (`ui:lint`, `ui:test`, `ui:accessibility`,
+`ui:compare`, `ui:cross-browser`). Visual baselines live in `tests/ui/baselines/` and are created only in CI's pinned
+Playwright container (manual run with `visual_candidates`), reviewed, then committed with the requirement ID. Product
+screenshots are real paired captures: `tools/capture/web.cjs`, `tools/capture/windows.cjs` and the Android
+`MarketingCaptureTest`, recorded with `tools/screenshots.cjs` in `config/screenshots.json`. Agent rules: `AGENTS.md`.
 
 ## Layout
 

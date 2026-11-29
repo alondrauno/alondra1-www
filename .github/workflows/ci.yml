@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      visual_candidates:
+        description: "Write candidate visual baselines as an artifact for review (never committed automatically)"
+        type: boolean
+        default: false
   workflow_call: {}  # the release workflow runs every check first
 
 permissions:
@@ -44,6 +49,81 @@ jobs:
           name: site
           path: dist
 
+  # UI quality gate (AL1-SPEC-0014 §10.2): the full required matrix on the exact commit; evidence is kept even on failure.
+  ui-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Python 3.13
+        run: |
+          uv venv --seed --python 3.13 "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - name: Install the pinned test tools and browsers
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Build the site
+        run: python -I build.py --out dist
+      - name: Design tokens and contrast
+        run: python -I tools/design_lint.py
+      - name: Layout, geometry, functional and accessibility (Chromium, full matrix)
+        run: npx playwright test --project=chromium tests/ui/layout.spec.ts tests/ui/functional.spec.ts tests/ui/a11y.spec.ts
+      - name: Functional (Firefox and WebKit)
+        run: npx playwright test --project=firefox --project=webkit tests/ui/functional.spec.ts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: ui-gate-evidence
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site-dist
+          path: dist
+          retention-days: 7
+
+  # Visual comparison against reviewed baselines, in the pinned Playwright container (fixed browser and fonts).
+  ui-visual:
+    needs: ui-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: site-dist
+          path: dist
+      - run: npm ci
+      - name: Compare with the approved baselines
+        if: ${{ !inputs.visual_candidates }}
+        env:
+          A1_VISUAL: "1"
+          HOME: /root
+        run: npx playwright test --project=chromium tests/ui/visual.spec.ts
+      - name: Write candidate baselines for review
+        if: ${{ inputs.visual_candidates }}
+        env:
+          A1_VISUAL: "1"
+          HOME: /root
+        run: npx playwright test --project=chromium tests/ui/visual.spec.ts --update-snapshots=all
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: ui-visual-evidence
+          path: |
+            playwright-report/
+            test-results/
+            tests/ui/baselines/
+          retention-days: 30
+
   container:
     runs-on: ubuntu-latest
     steps:
@@ -61,6 +141,7 @@ jobs:
           for port in 8080 8081; do for i in $(seq 1 20); do curl -fsS "http://127.0.0.1:$port/healthz" && break; sleep 1; done; done
           test "$(curl -fsS http://127.0.0.1:8080/healthz)" = "ok"
           curl -fsS http://127.0.0.1:8080/ | grep -q 'Your everyday tasks,'
+          curl -fsS http://127.0.0.1:8080/ | grep -q 'data-theme-choice="dark"'
           curl -fsS http://127.0.0.1:8080/ | grep -q '<link rel="canonical" href="https://alondra1.com/">'
           curl -fsS http://127.0.0.1:8081/ | grep -q '<link rel="canonical" href="https://alondra1.dev/">'
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/missing)" = 404
