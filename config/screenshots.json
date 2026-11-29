@@ -1,59 +1,6 @@
 {
-  "$comment": "Landing V4 §4.2: product screenshots shown on the landing and Downloads pages. Only genuine captures of the DEV builds, never edited UI. One entry per platform; a platform without an entry shows its card without a picture. Files live in public/images.",
-  "screenshots": {
-    "windows": {
-      "files": {
-        "720": "windows-travel-720.png",
-        "1440": "windows-travel-1440.png"
-      },
-      "webp": {
-        "720": "windows-travel-720.webp",
-        "1440": "windows-travel-1440.webp"
-      },
-      "width": 1440,
-      "height": 900,
-      "alt": "The Alondra1 Windows app showing the Summer vacation list in To-do, with My Day, Planned and other views in the sidebar",
-      "app": "alondra1-windows",
-      "build": "c5b78cf (Dev 1.3.0, the installed dev-latest setup)",
-      "captured": "2026-11-29",
-      "fixture": "Landing travel example (Summer vacation, first two tasks done) plus Weekly groceries and Household chores, in a separate throwaway --home folder",
-      "viewport": "1440x900 logical px at 200 % (2880x1800), dark theme, resized to 1440 and 720 px wide"
-    },
-    "android": {
-      "files": {
-        "390": "android-travel-390.png",
-        "780": "android-travel-780.png"
-      },
-      "webp": {
-        "390": "android-travel-390.webp",
-        "780": "android-travel-780.webp"
-      },
-      "width": 780,
-      "height": 1688,
-      "alt": "The Alondra1 Android app showing the Summer vacation list: Check passports, Make a packing list and Plan airport transfer",
-      "app": "alondra1-android",
-      "build": "516a8d2 (dev flavor, debug), MarketingCaptureTest rendering the real Compose UI",
-      "captured": "2026-11-29",
-      "fixture": "Landing travel example: Summer vacation, five tasks, the first two done (open view)",
-      "viewport": "390x844 dp at 3x (1170x2532 px), resized to 780 and 390 px wide"
-    },
-    "web": {
-      "files": {
-        "720": "web-myday-720.png",
-        "1440": "web-myday-1440.png"
-      },
-      "webp": {
-        "720": "web-myday-720.webp",
-        "1440": "web-myday-1440.webp"
-      },
-      "width": 1440,
-      "height": 900,
-      "alt": "The Alondra1 Web app showing My Day with five tasks and the sample lists in the sidebar",
-      "app": "alondra1-web",
-      "build": "1916192 (Dev, app.alondra1.dev, before the Windows-parity UI part 1)",
-      "captured": "2026-11-29",
-      "fixture": "Public demo sample data (backend demo fixture 2), light theme",
-      "viewport": "1440x900 CSS px, Playwright Chromium, resized to 720 px for the small file"
-    }
-  }
+  "$comment": "AL1-SPEC-0014 \u00a79: paired light and dark captures of real builds with the approved mountain wallpaper, one entry per screen (ids in build.py SCREENSHOT_IDS). Each theme records its files, sizes, checksums, wallpaper, dataset, locale, capture date, source commit, design-system version and the capture command. Files live in public/images; tools/screenshots.py adds entries.",
+  "datasetVersion": "1",
+  "designSystem": "1.0.0",
+  "screenshots": {}
 }

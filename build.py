@@ -51,6 +51,9 @@ PAGE_TEMPLATE = ROOT / "src" / "page.html"
 PARTIALS = ROOT / "src" / "partials"
 STATIC = ROOT / "src"  # styles.css, main.js
 PUBLIC = ROOT / "public"  # copied as-is
+# Pinned copy of the design-system tokens (alondra1-strategy design-system/tokens, AL1-SPEC-0014 §4.2).
+DESIGN = ROOT / "design"
+DATASET = ROOT / "config" / "screenshot-dataset.json"
 
 # The four consumer plans (readiness spec §8, decision D-014). Approved planned prices; Enterprise is never public.
 PLAN_IDS = ("unregistered", "free", "personal", "family")
@@ -127,6 +130,7 @@ def load_config(path: Path = CONFIG, env: dict[str, str] | None = None, environm
         config["gtmId"] = ""
     config["useCases"] = load_use_cases()
     config["screenshots"] = load_screenshots()
+    config["entitlements"] = json.loads(ENTITLEMENTS.read_text(encoding="utf-8"))
     try:
         config["templates"] = sitegen.load_templates()
         config["features"] = sitegen.load_features()
@@ -174,21 +178,54 @@ def load_use_cases(path: Path | None = None) -> list[dict]:
     return cases
 
 
-SCREENSHOT_IDS = ("windows", "web", "android")
+# Paired marketing captures (AL1-SPEC-0014 §9): every screen in a light and a dark capture of the same state and data,
+# with the approved mountain wallpaper. id -> (platform, screen).
+SCREENSHOT_IDS = {"android-myday": ("android", "My Day"), "android-lists": ("android", "Lists"),
+                  "windows-myday": ("windows", "My Day"), "windows-lists": ("windows", "Lists"),
+                  "web-myday": ("web", "My Day"), "web-lists": ("web", "Lists")}
+THEMES = ("light", "dark")
+SHOT_FIELDS = ("files", "webp", "width", "height", "sha256", "wallpaper", "wallpaperSha256", "locale", "captured",
+               "source", "command", "viewport")
+
+
+def design_tokens() -> dict:
+    return {name: json.loads((DESIGN / "tokens" / f"{name}.json").read_text(encoding="utf-8"))
+            for name in ("colors", "typography", "spacing", "components")}
+
+
+def design_version() -> str:
+    return (DESIGN / "DESIGN_SYSTEM_VERSION").read_text(encoding="utf-8").strip()
 
 
 def load_screenshots(path: Path | None = None) -> dict:
-    data = json.loads((path or SCREENSHOTS).read_text(encoding="utf-8"))["screenshots"]
-    for pid, shot in data.items():
-        if pid not in SCREENSHOT_IDS:
-            raise ConfigError(f"screenshots: {pid!r} is not a shown platform")
-        for key in ("files", "width", "height", "alt", "app", "build", "captured", "fixture", "viewport"):
-            if not shot.get(key):
-                raise ConfigError(f"screenshots.{pid}: {key} is required (asset manifest, Landing V4 §4.2)")
-        for name in list(shot["files"].values()) + list(shot.get("webp", {}).values()):
-            if not (PUBLIC / "images" / name).is_file():
-                raise ConfigError(f"screenshots.{pid}: missing public/images/{name}")
-    return data
+    """The manifest of paired captures. Each theme entry records where it came from (§9 manifest fields); the files
+    must exist with the recorded checksum and size, and light and dark must match in size."""
+    data = json.loads((path or SCREENSHOTS).read_text(encoding="utf-8"))
+    shots = data["screenshots"]
+    wallpaper = design_tokens()["colors"]["wallpaper"]["mountains"]["sha256"]
+    for sid, shot in shots.items():
+        if sid not in SCREENSHOT_IDS:
+            raise ConfigError(f"screenshots: unknown id {sid!r}")
+        if (shot.get("platform"), shot.get("screen")) != SCREENSHOT_IDS[sid] or not shot.get("alt"):
+            raise ConfigError(f"screenshots.{sid}: platform, screen and alt are required")
+        themes = shot.get("themes", {})
+        if tuple(sorted(themes)) != tuple(sorted(THEMES)):
+            raise ConfigError(f"screenshots.{sid}: needs exactly a light and a dark capture (paired, §9)")
+        for theme, entry in themes.items():
+            for key in SHOT_FIELDS:
+                if not entry.get(key):
+                    raise ConfigError(f"screenshots.{sid}.{theme}: {key} is required (manifest, §9)")
+            if entry["wallpaper"] != "mountains" or entry["wallpaperSha256"] != wallpaper:
+                raise ConfigError(f"screenshots.{sid}.{theme}: the approved mountain wallpaper is required")
+            for name in list(entry["files"].values()) + list(entry["webp"].values()):
+                if not (PUBLIC / "images" / name).is_file():
+                    raise ConfigError(f"screenshots.{sid}.{theme}: missing public/images/{name}")
+            widest = entry["files"][max(entry["files"], key=int)]
+            if hashlib.sha256((PUBLIC / "images" / widest).read_bytes()).hexdigest() != entry["sha256"]:
+                raise ConfigError(f"screenshots.{sid}.{theme}: {widest} does not match its recorded sha256")
+        if (themes["light"]["width"], themes["light"]["height"]) != (themes["dark"]["width"], themes["dark"]["height"]):
+            raise ConfigError(f"screenshots.{sid}: light and dark captures must have the same size")
+    return shots
 
 
 def is_external_url(value: str) -> bool:
@@ -286,15 +323,29 @@ def validate_plans(config: dict) -> None:
                     raise ConfigError(f"plan {plan['id']!r} must not include sync or cloud files: {item!r}")
         if re.search(r"enterprise|business|team", json.dumps(plan), re.I):
             raise ConfigError(f"plan {plan['id']!r}: no business or team positioning")
-    rows = config.get("planComparison", [])
-    if not rows:
-        raise ConfigError("planComparison is required (readiness spec PRC-02)")
-    for row in rows:
-        if len(row.get("values", [])) != len(PLAN_IDS) or not row.get("label"):
-            raise ConfigError(f"planComparison row {row.get('label')!r}: one value per plan")
-    attach = next((r for r in rows if r.get("id") == "cloud-files"), None)
-    if attach is None or attach["values"][0] != "—" or attach["values"][1] != "—":
-        raise ConfigError("planComparison must show no cloud files for Unregistered and Free (PRC-02)")
+    ent = config["entitlements"]
+    if ent.get("plans") != list(PLAN_IDS):
+        raise ConfigError("config/entitlements.json: plans must be the four consumer plans in order")
+    for row in ent["rows"]:
+        if not row.get("label") or len(row.get("cells", [])) != len(PLAN_IDS):
+            raise ConfigError(f"entitlements row {row.get('id')!r}: one cell per plan")
+        for status, _text in row["cells"]:
+            if status not in ENTITLEMENT_STATUSES:
+                raise ConfigError(f"entitlements row {row['id']!r}: status must be one of {ENTITLEMENT_STATUSES}")
+    rows = {r["id"]: r["cells"] for r in ent["rows"]}
+    # Free accounts never get files on tasks; without an account they stay on the device (shared lists spec §3.9).
+    if rows.get("cloud-files", [[""]] * 4)[1][0] != "no" or rows["cloud-files"][0][0] not in ("no", "partial"):
+        raise ConfigError("entitlements: no files on tasks for Free, device-only at most without an account (T18)")
+    if [cell[1] for cell in rows.get("price", [])] != [PLAN_PRICES[p] for p in PLAN_IDS]:
+        raise ConfigError("entitlements: the price row must match the approved prices")
+    for plan in plans:
+        for key in ("for", "excludes", "availability"):
+            if not plan.get(key):
+                raise ConfigError(f"plan {plan['id']!r}: {key} is required (who it is for, exclusions, availability; §7.7)")
+
+
+ENTITLEMENT_STATUSES = ("yes", "no", "partial", "tbc")
+ENTITLEMENTS = ROOT / "config" / "entitlements.json"
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -308,6 +359,7 @@ def esc(value: str) -> str:
 # Line icons in one style (24 x 24, 1.75 stroke, round caps), drawn for this site.
 ICONS = {
     "zap": '<path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z"/>',
+    "moon": '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>',
     "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     "list": '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
     "target": '<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
@@ -449,33 +501,37 @@ def hero_lede(config: dict) -> str:
 def hero_note(config: dict) -> str:
     if not available(config):
         return ""
-    return (f'<p class="hero-note">{icon("check")} No account needed. Your tasks stay on your device and work '
-            'offline.</p>')
+    return (f'<p class="hero-note">{icon("check")} No account needed: start right away; your tasks are saved on the '
+            'device you use.</p>')
 
 
 def hero_shot(config: dict) -> str:
-    """A real Android screenshot in a light device frame (no mockup UI)."""
-    shot = config["screenshots"].get("android")
-    if not shot:
+    """The real Android My Day capture in a phone frame; the frame adapts to the capture, never the reverse."""
+    if "android-myday" not in config["screenshots"]:
         return ""
-    return (f'<figure class="device device--phone">{screenshot_img(shot, "(min-width: 1024px) 320px, 72vw", lazy=False)}'
-            f'<figcaption class="visually-hidden">The Alondra1 Android app (test version)</figcaption></figure>')
+    return (f'<figure class="device" data-shot="android-myday">{shot_pair(config, "android-myday", SHOT_SIZES["android"])}'
+            f'<figcaption class="visually-hidden">The Alondra1 Android app, My Day (test version)</figcaption></figure>')
 
 
 def _srcset(files: dict) -> str:
     return ", ".join(f"/images/{esc(name)} {int(w)}w" for w, name in sorted(files.items(), key=lambda kv: int(kv[0])))
 
 
-def screenshot_img(shot: dict, sizes: str, lazy: bool = True) -> str:
-    """A responsive screenshot: WebP where the browser supports it, the PNG files otherwise."""
-    files = shot["files"]
-    widest = max(files, key=int)
-    loading = ' loading="lazy"' if lazy else ' fetchpriority="high"'
-    img = (f'<img src="/images/{esc(files[widest])}" srcset="{_srcset(files)}" sizes="{sizes}" alt="{esc(shot["alt"])}" '
-           f'width="{shot["width"]}" height="{shot["height"]}"{loading} decoding="async">')
-    if shot.get("webp"):
-        return f'<picture><source type="image/webp" srcset="{_srcset(shot["webp"])}" sizes="{sizes}">{img}</picture>'
-    return img
+def shot_pair(config: dict, sid: str, sizes: str) -> str:
+    """The light and the dark capture of one screen. CSS shows the one for the effective theme; both are lazy, so a
+    hidden one is never downloaded (T31), and width/height reserve the space (no layout shift)."""
+    shot = config["screenshots"][sid]
+    out = []
+    for theme in THEMES:
+        entry = shot["themes"][theme]
+        files = entry["files"]
+        widest = files[max(files, key=int)]
+        img = (f'<img src="/images/{esc(widest)}" srcset="{_srcset(files)}" sizes="{sizes}" alt="{esc(shot["alt"])}" '
+               f'width="{entry["width"]}" height="{entry["height"]}" loading="lazy" decoding="async" '
+               f'data-theme-shot="{theme}">')
+        out.append(f'<picture class="shot--{theme}"><source type="image/webp" srcset="{_srcset(entry["webp"])}" '
+                   f'sizes="{sizes}">{img}</picture>')
+    return "".join(out)
 
 
 SHOT_SIZES = {"android": "(min-width: 1024px) 300px, 70vw", "windows": "(min-width: 1024px) 560px, 92vw",
@@ -489,19 +545,23 @@ PLATFORM_ICON = {"windows": "monitor", "macos": "laptop", "android": "phone", "i
 # ---------------------------------------------------------------------------------------------------------------
 
 BENEFITS = (
-    ("offline", "No account needed", "Start in seconds. Your tasks are saved on your device and work offline."),
-    ("shield", "Private by design", "No ads and no tracking in the apps. Nothing leaves your device unless you turn on sync."),
-    ("sync", "Sync when you want it", "Sign in with an email code and keep your tasks on every device, with a paid plan."),
+    ("offline", "No account needed",
+     "Start right away on Windows, Android or the Web. Your tasks are saved on the device you use and the apps work offline."),
+    ("shield", "Private by design",
+     "No ads. Your tasks leave your device only when you turn on sync or ask Plan for me for a suggestion."),
+    ("sync", "Sync when you want it",
+     "Sign in with an email code. With Personal or Friends & Family, your tasks follow you to every device."),
 )
 
 
 def benefits_html() -> str:
-    return "\n".join(f'<li class="benefit"><span class="benefit-icon">{icon(i, "icon", 22)}</span>'
+    return "\n".join(f'<li class="benefit card"><span class="benefit-icon">{icon(i, "icon", 22)}</span>'
                      f'<div><h3>{esc(t)}</h3><p>{esc(d)}</p></div></li>' for i, t, d in BENEFITS)
 
 
 def use_cases_html(config: dict) -> str:
-    """Interactive example lists. Each checklist is real HTML: visitors can tick tasks; nothing is sent."""
+    """The 14 example lists as gallery cards. Each checklist is real HTML: visitors can tick tasks; nothing is sent.
+    The page remembers ticks for this browser session only (sessionStorage), never on a server."""
     cards = []
     for case in config["useCases"]:
         cid = esc(case["id"])
@@ -515,9 +575,9 @@ def use_cases_html(config: dict) -> str:
         cta = ""
         if url:
             cta = (f'<a class="uc-try" {link_attrs(url)} data-scenario-cta="{cid}" data-cta="demo-scenario" '
-                   f'data-section="use-cases">Try this list<span class="visually-hidden">: {esc(case["listTitle"])}</span>'
+                   f'data-section="use-cases">Try this list in the demo<span class="visually-hidden">: {esc(case["listTitle"])}</span>'
                    f'{icon("chevron_right", "icon icon--sm", 16)}</a>')
-        cards.append(f"""<li class="uc-card uc--{esc(case["accent"])}" data-scenario="{cid}">
+        cards.append(f"""<li class="uc-card card uc--{esc(case["accent"])}" data-scenario="{cid}">
   <p class="uc-label"><span class="uc-icon">{icon(case["icon"], "icon", 22)}</span>{esc(case["label"])}</p>
   <h3 class="uc-headline">{esc(case["headline"])}</h3>
   <p class="uc-desc">{esc(case["description"])}</p>
@@ -532,145 +592,186 @@ def use_cases_html(config: dict) -> str:
     return "\n".join(cards)
 
 
+# Core features (§7.3): one capture per row, each a different screen; claims limited to what the apps do today.
 FEATURE_ROWS = (
-    ("web", "Plan today, not everything", "My Day is your list for today. It starts fresh every morning; Planned and "
-     "Overdue keep everything with a date in view.", ["My Day, Planned, Upcoming and Overdue", "Due dates, times and repeating tasks",
-                                                       "Reminders, never shown twice across devices"]),
-    ("windows", "A list for every part of life", "Groceries, trips, the household: lists with emoji and colors, "
-     "grouped the way you think, with steps for bigger jobs.", ["Lists and groups", "Steps with progress", "Tags across lists",
-                                                               "Files on tasks in the installed apps"]),
+    ("web-myday", "Plan today, not everything",
+     "My Day is your list for today and starts fresh every morning. Planned, Upcoming and Overdue keep everything with "
+     "a date in view.",
+     ["My Day, Planned, Upcoming and Overdue", "Due dates, times and repeating tasks", "Reminders on your devices"],
+     "Alondra1 on the Web (test version), My Day."),
+    ("windows-lists", "A list for every part of life",
+     "Groceries, trips, the household: lists with emoji and colors, grouped the way you think, with steps for bigger jobs.",
+     ["Lists and groups", "Steps with progress", "Tags across lists", "Files on tasks (Personal and Friends & Family)"],
+     "Alondra1 for Windows (test version), a list."),
+    ("android-lists", "Your lists in your pocket",
+     "The same lists on your phone: tick things off in the shop, add an idea on the way, check what is due.",
+     ["Quick add from My Day", "Important tasks marked with a star", "Works offline"],
+     "Alondra1 for Android (test version), a list."),
 )
 
 
 def feature_rows(config: dict) -> str:
     out = []
-    for i, (pid, title, text, points) in enumerate(FEATURE_ROWS):
-        shot = config["screenshots"].get(pid)
-        if not shot:
+    for i, (sid, title, text, points, caption) in enumerate(FEATURE_ROWS):
+        if sid not in config["screenshots"]:
             continue
-        items = "".join(f'<li>{icon("check", "plan-check", 18)}<span>{esc(p)}</span></li>' for p in points)
+        platform = SCREENSHOT_IDS[sid][0]
+        items = "".join(f'<li>{icon("check", "icon", 20)}<span>{esc(p)}</span></li>' for p in points)
         side = " feature-row--flip" if i % 2 else ""
-        caption = {"web": "Alondra1 on the Web, test version, with demo sample data.",
-                   "windows": "Alondra1 for Windows, test version."}[pid]
+        frame = "device" if platform == "android" else "screen"
         out.append(f"""<div class="feature-row{side}">
   <div class="feature-copy">
     <h3>{esc(title)}</h3>
     <p>{esc(text)}</p>
     <ul class="check-list">{items}</ul>
   </div>
-  <figure class="feature-shot">{screenshot_img(shot, SHOT_SIZES[pid])}<figcaption>{esc(caption)}</figcaption></figure>
+  <figure class="shot" data-shot="{esc(sid)}"><div class="{frame}">{shot_pair(config, sid, SHOT_SIZES[platform])}</div>
+    <figcaption class="shot-caption">{esc(caption)}</figcaption></figure>
 </div>""")
-    out.append(f"""<p class="desktop-extras">{icon("monitor", "icon icon--sm", 18)}<span><strong>On Windows</strong>, the app
-  also includes Mail, Calendar, Notes and Contacts. <a href="/features/#desktop-extras">Desktop extras</a></span></p>""")
+    out.append(f"""<p class="desktop-extras">{icon("monitor", "icon icon--sm", 18)}<span>The Windows app also includes
+  Mail, Calendar, Notes and Contacts as extras. They are not part of the Web and mobile apps.
+  <a href="/features/#desktop-extras">Desktop extras</a></span></p>""")
     return "\n".join(out)
 
 
 MAGIC_EXAMPLE = ("Help me prepare for a week-long summer vacation.",
-                 ["Check travel documents", "Book accommodation", "Plan transport", "Create a packing list",
-                  "Prepare home before leaving"])
+                 ["Check passports", "Book accommodation", "Plan the airport transfer", "Make a packing list",
+                  "Ask a neighbor to water the plants"])
+
+
+def app_row(title: str, done: bool = False, extra: str = "") -> str:
+    tick = icon("check", "icon", 12) if done else ""
+    cls = " app-row--done" if done else ""
+    return (f'<li class="app-row{cls}"><span class="app-check" aria-hidden="true">{tick}</span>'
+            f'<span class="app-row-title">{esc(title)}</span>{extra}</li>')
 
 
 def magic_lists(config: dict) -> str:
-    """A fixed example of Plan for me: prompt, editable proposed list, save. No model call from the website."""
+    """Plan for me in three stages with a fixed example prepared in advance (§7.4). No model call from the website."""
     prompt, tasks = MAGIC_EXAMPLE
-    rows = "".join(f'<li><span class="plan-box" aria-hidden="true"></span><span>{esc(t)}</span></li>' for t in tasks)
-    return f"""<!-- 5. Plan for me, shown with a fixed example -->
-    <section class="section section--tint magic-section" id="plan-for-me" aria-labelledby="magic-title">
-      <div class="container magic-inner">
-        <div class="magic-copy">
+    suggested = "".join(app_row(t) for t in tasks)
+    edited = "".join(app_row(t) for t in tasks[:4]) + app_row("Pay the travel insurance")
+    return f"""<section class="section section--alt" id="plan-for-me" aria-labelledby="magic-title">
+      <div class="container">
+        <div class="section-head">
           <p class="eyebrow eyebrow--icon">{icon("sparkles", "icon icon--sm", 18)} Plan for me</p>
           <h2 id="magic-title">From an idea to a list you can edit.</h2>
-          <p class="section-intro">Describe what you want to get done. Plan for me suggests a list; you review, change and
-            only then save it. Suggestions can be wrong, so check them. It needs an account, and your plan sets how often
-            you can use it.</p>
-          <p class="magic-more"><a href="/docs/plan-for-me/">How Plan for me works</a></p>
+          <p class="section-intro">Describe what you want to get done. Plan for me suggests a list; you review it, change
+            it and only then save it.</p>
         </div>
-        <figure class="magic-example">
-          <figcaption class="magic-tag">Example, prepared in advance</figcaption>
-          <p class="magic-prompt"><span class="visually-hidden">Example request: </span>“{esc(prompt)}”</p>
-          <p class="magic-result-title" id="magic-result-title">Suggested list: Summer vacation</p>
-          <ul class="magic-result" aria-labelledby="magic-result-title">{rows}</ul>
-          <p class="magic-steps">Edit · Remove · Add · <strong>Save</strong></p>
-        </figure>
+        <h3 class="visually-hidden">How Plan for me works, with an example prepared in advance</h3>
+        <ol class="stages">
+          <li class="stage"><p class="stage-label">Describe your goal</p>
+            <div class="app-panel card"><p class="app-panel-title">Plan for me</p>
+              <p class="app-field app-field--spaced">“{esc(prompt)}”</p>
+              <div class="app-actions"><span class="app-chip app-chip--primary">Suggest a list</span></div></div></li>
+          <li class="stage"><p class="stage-label">Review the suggestion</p>
+            <div class="app-panel card"><div class="app-panel-head"><p class="app-panel-title">Summer vacation</p>
+              <span class="example-tag">Suggested</span></div><ul class="app-rows">{suggested}</ul></div></li>
+          <li class="stage"><p class="stage-label">Edit, then save</p>
+            <div class="app-panel card"><div class="app-panel-head"><p class="app-panel-title">Summer vacation</p>
+              <span class="example-tag">Edited</span></div><ul class="app-rows">{edited}</ul>
+              <div class="app-actions"><span class="app-chip">Discard</span><span class="app-chip app-chip--primary">Save list</span></div></div></li>
+        </ol>
+        <ul class="facts">
+          <li class="fact">{icon("users", "icon", 20)}<span><strong>Needs an account.</strong> Included in Personal and
+            Friends &amp; Family; each plan has a monthly allowance (final limits to be confirmed).</span></li>
+          <li class="fact">{icon("check", "icon", 20)}<span><strong>You decide.</strong> Nothing is added until you save,
+            and suggestions can be wrong, so check them.</span></li>
+          <li class="fact">{icon("shield", "icon", 20)}<span><strong>Only what you ask.</strong> Your request is sent for the
+            suggestion; your other tasks are not. This example was prepared in advance.</span></li>
+        </ul>
+        <p class="section-more"><a href="/docs/plan-for-me/">How Plan for me works</a></p>
       </div>
     </section>"""
 
 
-FAMILY_CARDS = (("cart", "Shared shopping", "One grocery list the whole household adds to."),
-                ("plane", "Trips", "Bookings with an owner each, packing lists for everyone."),
+FAMILY_TILES = (("cart", "Shared shopping", "One grocery list the household adds to."),
+                ("plane", "Trips", "Bookings with an owner each, packing lists for all."),
                 ("cake", "Parties", "Who brings what, and nothing forgotten."),
                 ("house", "Household chores", "Weekly jobs, shared fairly."))
+PARTY = (("Send the invitations", "AN", True), ("Order the cake", "BO", True), ("Buy decorations", "AN", False),
+         ("Make a playlist", "CH", False), ("Clean up on Sunday", "BO", False))
 
 
 def friends_family(config: dict) -> str:
-    cards = "".join(f'<li class="ff-card"><span class="ff-icon">{icon(i, "icon", 22)}</span><h3>{esc(t)}</h3>'
-                    f'<p>{esc(d)}</p></li>' for i, t, d in FAMILY_CARDS)
+    """Shared lists exist today (free with an account); the Friends & Family plan is a planned subscription (§7.5)."""
+    rows = "".join(app_row(t, d, f'<span class="avatar" title="Assigned">{who}</span>') for t, who, d in PARTY)
+    done = sum(1 for _t, _w, d in PARTY if d)
+    tiles = "".join(f'<li class="tile card"><span class="tile-icon">{icon(i, "icon", 20)}</span>'
+                    f'<div><h3>{esc(t)}</h3><p>{esc(d)}</p></div></li>' for i, t, d in FAMILY_TILES)
     return f"""<section class="section" id="friends-family" aria-labelledby="ff-title">
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">Friends &amp; Family</p>
           <h2 id="ff-title">Plans are better together.</h2>
-          <p class="section-intro">Shared lists are being built: share a list, assign tasks and see who did what.
-            <strong>They are not available yet.</strong></p>
+          <p class="section-intro">Share a list, assign tasks and see progress together. Shared lists work in the test
+            versions on Windows, Android and the Web, free with an account.</p>
         </div>
-        <ul class="ff-grid">{cards}</ul>
-        <p class="ff-privacy">{icon("lock", "icon icon--sm", 18)}<span>The planned Friends &amp; Family plan covers five people for
-          €25 a year. Everyone keeps a private account: paying for the group never gives anyone access to another member's
-          tasks.</span></p>
+        <div class="ff-layout">
+          <figure class="app-panel card ff-example">
+            <div class="app-panel-head"><p class="app-panel-title">Weekend party</p><span class="example-tag">Example · shared with 3 people</span></div>
+            <p class="example-tag">{done} of {len(PARTY)} done</p>
+            <progress class="app-progress" max="{len(PARTY)}" value="{done}" aria-hidden="true"></progress>
+            <ul class="app-rows">{rows}</ul>
+            <figcaption class="visually-hidden">An example shared list with assigned tasks and progress</figcaption>
+          </figure>
+          <div>
+            <ul class="tiles">{tiles}</ul>
+            <p class="fact ff-note">{icon("lock", "icon", 20)}<span><strong>Private accounts, planned
+              group plan.</strong> Friends &amp; Family is a planned plan for five people at €25 a year. Everyone keeps a
+              private account: paying for the group never gives anyone access to another member's own tasks. Payments are
+              not open yet.</span></p>
+          </div>
+        </div>
       </div>
     </section>"""
 
 
 SHOWCASE = {
-    "windows": ("Windows", "monitor", "At your desk, with keyboard shortcuts. Mail, Calendar, Notes and Contacts included.", "Get Windows app"),
-    "web": ("Web", "globe", "Anywhere, in your browser. Nothing to install.", "Open Web App"),
-    "android": ("Android", "phone", "On the go: My Day, Planned and your lists in your pocket.", "Get Android app"),
+    "windows": ("Windows", "monitor", "At your desk, with keyboard shortcuts.", "Get the Windows app"),
+    "web": ("Web", "globe", "In any current browser. Nothing to install.", "Open the Web app"),
+    "android": ("Android", "phone", "My Day, Planned and your lists on your phone.", "Get the Android app"),
 }
 
 
 def platform_previews(config: dict) -> str:
-    """One preview per platform with its real screenshot, truthful status and its CTA. Cards share one image
-    region; a platform without a screenshot gets a compact card, never a false image."""
+    """Three equal cards with platform icons (no repeated screenshots) and one aligned action each (§7.6)."""
     by_id = {p["id"]: p for p in config["platforms"]}
     out = []
     for pid in DOWNLOAD_PLATFORMS:
         p = by_id[pid]
         label, icon_name, benefit, cta_label = SHOWCASE[pid]
-        shot = config.get("screenshots", {}).get(pid)
-        figure = f'<div class="preview-shot preview-shot--{esc(pid)}">{screenshot_img(shot, SHOT_SIZES[pid])}</div>' if shot else ""
-        is_available = p["status"] == "available"
-        if pid == "web" and is_available:
-            action = (f'<a class="button button--secondary button--sm" {link_attrs(p["downloadUrl"])} '
-                      f'data-platform-cta="web" data-cta="open-web-app" data-section="platforms">{esc(cta_label)}</a>')
-        elif pid == "web":
-            action = f'<span class="status status--{esc(p["status"])}">{STATUS_TEXT[p["status"]]}</span>'
+        if p["status"] == "available":
+            href = p["downloadUrl"] if pid == "web" else f"/downloads/#{pid}"
+            attrs = link_attrs(href) if pid == "web" else f'href="{href}"'
+            action = (f'<a class="button button--secondary card-action" {attrs} data-platform-cta="{esc(pid)}" '
+                      f'data-cta="platform" data-section="platforms">{esc(cta_label)}</a>')
+            status = '<span class="status status--available">Test version</span>' if config.get("environment") == "dev" else ""
         else:
-            text = cta_label if is_available else f"{label}: {STATUS_TEXT[p['status']].lower()}"
-            action = (f'<a class="button button--secondary button--sm" href="/downloads/#{esc(pid)}" '
-                      f'data-platform-cta="{esc(pid)}" data-cta="download-card" data-section="platforms">{esc(text)}</a>')
-        badge = ' <span class="preview-badge">Test version</span>' if is_available and config.get("environment") == "dev" else ""
-        kind = "" if shot else " preview--text"
-        out.append(f"""<li class="preview preview--{esc(pid)}{kind}" data-preview="{esc(pid)}">
-  {figure}
-  <div class="preview-body">
-    <h3 class="preview-name"><span class="preview-icon">{icon(icon_name, "icon", 22)}</span>{esc(label)}{badge}</h3>
-    <p class="preview-text">{esc(benefit)}</p>
-    {action}
-  </div>
+            action = f'<span class="status card-action">{STATUS_TEXT[p["status"]]}</span>'
+            status = ""
+        out.append(f"""<li class="stack-card card" data-preview="{esc(pid)}">
+  <h3 class="card-title"><span class="tile-icon">{icon(icon_name, "icon", 22)}</span>{esc(label)}</h3>
+  <p class="card-text">{esc(benefit)}</p>
+  {status}
+  {action}
 </li>""")
     return "\n".join(out)
 
 
-def plan_action(config: dict, plan: dict, block: bool = True) -> str:
-    """Every plan button leads to something that works today (readiness spec §8): never a checkout or a disabled
-    button posing as one."""
-    cls = "button button--secondary" + (" button--block" if block else "")
+def plan_action(config: dict, plan: dict) -> str:
+    """Every plan button leads somewhere that works today: never a checkout or a fake purchase (§7.7, T19)."""
     kind = plan["ctaKind"]
+    pid = esc(plan["id"])
     if kind == "sign-in" and login_url(config):
-        return f'<a class="{cls}" {link_attrs(login_url(config))} data-cta="plan-sign-in" data-plan="{esc(plan["id"])}">Sign in for free</a>'
-    if kind == "demo" and demo_url(config):
-        return f'<a class="{cls}" {link_attrs(demo_url(config))} data-cta="plan-demo" data-plan="{esc(plan["id"])}">Try the demo</a>'
-    return f'<a class="{cls}" href="/downloads/" data-cta="plan-get-app" data-plan="{esc(plan["id"])}">Get App</a>'
+        button = f'<a class="button button--secondary button--block" {link_attrs(login_url(config))} data-cta="plan-sign-in" data-plan="{pid}">Create a free account</a>'
+    elif kind == "demo" and demo_url(config):
+        button = f'<a class="button button--secondary button--block" {link_attrs(demo_url(config))} data-cta="plan-demo" data-plan="{pid}">Try the demo</a>'
+    else:
+        button = f'<a class="button button--primary button--block" href="/downloads/" data-cta="plan-get-app" data-plan="{pid}">Get App</a>'
+    note = f'<p>{esc(plan["availability"])}</p>' if plan.get("availability") else ""
+    return f'<div class="plan-action">{button}{note}</div>'
 
 
 def price_html(plan: dict) -> str:
@@ -678,36 +779,89 @@ def price_html(plan: dict) -> str:
     return f'<p class="plan-price">{esc(plan["price"])}{period}</p>'
 
 
-def plan_preview(config: dict) -> str:
-    return "\n".join(f"""<li class="plan-mini{' plan-mini--featured' if p.get('featured') else ''}" data-plan="{esc(p["id"])}">
-  <h3>{esc(p["name"])}</h3>
+def plan_cards(config: dict, heading: str = "h3") -> str:
+    """Four equal plan cards: who it is for, what it includes, what it does not, availability and an honest action."""
+    out = []
+    for p in config["plans"]:
+        inc = "".join(f'<li>{icon("check", "icon", 20)}<span>{esc(x)}</span></li>' for x in p["includes"])
+        exc = "".join(f'<li>{icon("close", "icon", 20)}<span>{esc(x)}</span></li>' for x in p.get("excludes", []))
+        exc_html = f'<div><h4 class="visually-hidden">Not included</h4><ul class="check-list check-list--no">{exc}</ul></div>' if exc else ""
+        featured = " plan--featured" if p.get("featured") else ""
+        extra = f'<span class="status">{esc(p["badge"])}</span>' if p.get("badge") else ""
+        out.append(f"""<li><article class="plan card{featured}" data-plan="{esc(p["id"])}">
+  <{heading} class="plan-name">{esc(p["name"])}{extra}</{heading}>
   {price_html(p)}
-  <p>{esc(p["summary"])}</p>
-</li>""" for p in config["plans"])
+  <p class="plan-for">{esc(p["for"])}</p>
+  <div class="plan-lists"><div><h4 class="visually-hidden">Included</h4><ul class="check-list">{inc}</ul></div>{exc_html}</div>
+  {plan_action(config, p)}
+</article></li>""")
+    return "\n".join(out)
 
 
 def price_notice(config: dict) -> str:
     return (f'<p class="price-notice" role="note">{icon("clock", "icon icon--sm", 18)}<span>{esc(config["priceNotice"])}</span></p>')
 
 
-def faq_preview(pages: dict) -> str:
+def articles_preview(articles: list[dict]) -> str:
+    """Up to three published articles, newest first (§7.8). Articles still in review are never promoted here."""
+    published = [a for a in articles if a["status"] == "published"][:3]
+    if not published:
+        if not articles:
+            return ""
+        return """<section class="section section--compact" id="articles" aria-labelledby="articles-title">
+      <div class="container"><div class="section-head">
+        <h2 id="articles-title">Ideas for everyday planning</h2>
+        <p class="section-intro">Short guides on lists, routines and getting things done.</p></div>
+        <p class="section-more"><a href="/articles/">Browse the articles</a></p></div></section>"""
+    cards = "".join(f"""<li><article class="article-card card" data-article="{esc(a["slug"])}">
+  <p class="article-meta">{esc(sitegen.ARTICLE_CATEGORIES[a["category"]])} · <time datetime="{a["published"].isoformat()}">{human_date(a["published"])}</time></p>
+  <h3 class="article-title"><a href="/articles/{esc(a["slug"])}/">{esc(a["title"])}</a></h3>
+  <p class="article-excerpt">{esc(a["description"])}</p>
+</article></li>""" for a in published)
+    return f"""<section class="section" id="articles" aria-labelledby="articles-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="articles-title">Ideas for everyday planning</h2>
+          <p class="section-intro">Short guides on lists, routines and getting things done.</p>
+        </div>
+        <ul class="card-grid card-grid--3">{cards}</ul>
+        <p class="section-more"><a href="/articles/">Browse all articles</a></p>
+      </div>
+    </section>"""
+
+
+def accordion(items: list[tuple[str, str]], prefix: str) -> str:
+    """FAQ accordion: real buttons with aria-expanded controlling a region; without JavaScript every answer is open."""
+    out = []
+    for i, (question, answer) in enumerate(items):
+        qid = f"{prefix}-{i + 1}"
+        out.append(f"""<div class="acc-item"><h3><button class="acc-button" type="button" aria-expanded="false" aria-controls="{qid}-panel" id="{qid}-button">
+  <span>{esc(question)}</span><span class="acc-sign" aria-hidden="true"></span></button></h3>
+  <section class="acc-panel" id="{qid}-panel" aria-labelledby="{qid}-button" hidden>{answer}</section></div>""")
+    return f'<div class="accordion" data-accordion>{"".join(out)}</div>'
+
+
+FAQ_HOME = ("Do I need an account?", "Does Alondra1 work offline?", "What do the plans cost?", "What is Plan for me?",
+            "Can I share lists?", "Which devices can I use?")
+
+
+def faq_items(pages: dict, keep: tuple[str, ...] | None = None) -> list[tuple[str, str]]:
     faq = pages["faq"]
     items = []
-    keep = ("Do I need an account?", "Does Alondra1 work offline?", "What do the plans cost?", "What is Plan for me?")
     for _level, hid, title in faq["headings"]:
-        if title in keep:
+        if keep is None or title in keep:
             answer = faq["html"].split(f'id="{hid}">', 1)[1].split("</h2>", 1)[1].split("<h2", 1)[0]
-            items.append(f'<details class="faq-item"><summary>{esc(title)}</summary><div class="faq-answer">{answer.strip()}</div></details>')
-    return f'<div class="faq-list">{"".join(items)}</div>'
+            items.append((title, answer.strip()))
+    return items
+
+
+def faq_preview(pages: dict) -> str:
+    return accordion(faq_items(pages, FAQ_HOME), "faq")
 
 
 # ---------------------------------------------------------------------------------------------------------------
 # Chrome: header, footer, banners, analytics
 # ---------------------------------------------------------------------------------------------------------------
-
-RESOURCES = (("/articles/", "Articles"), ("/templates/", "Task templates"), ("/getting-started/", "Getting started"),
-             ("/docs/", "Documentation"), ("/faq/", "FAQ"), ("/whats-new/", "What's new"))
-
 
 def footer_groups(config: dict) -> str:
     links = config["links"]
@@ -731,21 +885,29 @@ def footer_groups(config: dict) -> str:
     return "\n      ".join(out)
 
 
+THEME_SWITCH = (("system", "monitor", "Use the system theme"), ("light", "sun", "Light theme"), ("dark", "moon", "Dark theme"))
+
+
+def theme_switch(where: str) -> str:
+    """Compact System / Light / Dark selector (THEME-GUIDELINES). main.js marks the current choice; without
+    JavaScript it is hidden and the operating system's theme applies."""
+    buttons = "".join(f'<button type="button" data-theme-choice="{value}" aria-pressed="false" aria-label="{label}" '
+                      f'title="{label}">{icon(ico, "icon", 18)}</button>' for value, ico, label in THEME_SWITCH)
+    return f'<div class="theme-switch" role="group" aria-label="Theme" data-theme-switch="{where}">{buttons}</div>'
+
+
 def chrome(config: dict, page: str, year: int) -> dict[str, str]:
     """The shared header and footer for every public page."""
     home = page == "home"
     current = {k: (' aria-current="page"' if page == k else "") for k in ("features", "pricing", "downloads")}
-    resources_html = "".join(
-        f'<li><a class="nav-menu-link" href="{href}"{" aria-current=\"page\"" if page == href.strip("/") else ""}>{label}</a></li>'
-        for href, label in RESOURCES)
     values = {
         "BRAND_HREF": "#top" if home else "/",
-        "BRAND_FOOTER_LABEL": "Back to top" if home else "Alondra1 home",
+        "BRAND_FOOTER_LABEL": "Alondra1, back to top" if home else "Alondra1 home",
         "CURRENT_FEATURES": current["features"],
         "CURRENT_PRICING": current["pricing"],
         "CURRENT_DOWNLOADS": current["downloads"],
-        "RESOURCES_ACTIVE": " is-active" if page in {h.strip("/") for h, _ in RESOURCES} else "",
-        "RESOURCES_LINKS": resources_html,
+        "THEME_SWITCH": theme_switch("header"),
+        "THEME_SWITCH_MENU": theme_switch("menu"),
         "AUTH_DESKTOP": auth_links(config, "header"),
         "AUTH_MENU": auth_links(config, "menu"),
         "FOOTER_GROUPS": footer_groups(config),
@@ -753,14 +915,38 @@ def chrome(config: dict, page: str, year: int) -> dict[str, str]:
         "YEAR": str(year),
         "ICON_MENU": icon("menu"),
         "ICON_CLOSE": icon("close"),
-        "ICON_CHEVRON_DOWN": icon("chevron_down", "icon icon--xs", 16),
     }
     return {"HEADER": fill((PARTIALS / "header.html").read_text(encoding="utf-8"), values).strip(),
             "FOOTER": fill((PARTIALS / "footer.html").read_text(encoding="utf-8"), values).strip()}
 
 
-def fingerprint(src: Path, out_dir: Path) -> str:
-    data = src.read_bytes()
+def token_css() -> str:
+    """Custom properties for both themes, generated from the pinned design tokens (never typed by hand).
+
+    The theme script in <head> sets data-theme to light or dark before the first paint; without JavaScript the
+    operating system's preference applies (THEME-GUIDELINES)."""
+    tokens = design_tokens()["colors"]
+
+    def block(theme: str) -> str:
+        lines = [f"--{name}: {value[theme]};" for name, value in tokens["color"].items()]
+        lines += [f"--shadow-{name}: {value[theme]};" for name, value in tokens["shadow"].items()]
+        for name, value in tokens["category"].items():
+            if name.startswith("$"):
+                continue
+            lines += [f"--cat-{name}-fill: {value[theme]['fill']};", f"--cat-{name}-strong: {value[theme]['strong']};"]
+        lines.append(f"color-scheme: {theme};")
+        return " ".join(lines)
+
+    cats = " ".join(f".uc--{n} {{ --cat-fill: var(--cat-{n}-fill); --cat-strong: var(--cat-{n}-strong); }}"
+                    for n in tokens["category"] if not n.startswith("$"))
+    return (f"/* design system {design_version()} (generated by build.py from design/tokens/colors.json) */\n"
+            f":root, [data-theme=\"light\"] {{ {block('light')} }}\n"
+            f"[data-theme=\"dark\"] {{ {block('dark')} }}\n"
+            f"@media (prefers-color-scheme: dark) {{ html:not([data-theme]) {{ {block('dark')} }} }}\n{cats}\n")
+
+
+def fingerprint(src: Path, out_dir: Path, prefix: str = "") -> str:
+    data = prefix.encode("utf-8") + src.read_bytes()
     digest = hashlib.sha256(data).hexdigest()[:10]
     name = f"{src.stem}.{digest}{src.suffix}"
     (out_dir / "assets").mkdir(parents=True, exist_ok=True)
@@ -889,7 +1075,7 @@ def toc(headings: list[tuple[int, str, str]]) -> str:
 # Pages
 # ---------------------------------------------------------------------------------------------------------------
 
-def render_home(config: dict, assets: dict, year: int, pages: dict) -> str:
+def render_home(config: dict, assets: dict, year: int, pages: dict, articles: list[dict]) -> str:
     values = page_values(config, assets, year, "home")
     values.update({
         "DEMO_CTA_HERO": demo_cta(config, "hero"),
@@ -898,15 +1084,15 @@ def render_home(config: dict, assets: dict, year: int, pages: dict) -> str:
         "HERO_NOTE": hero_note(config),
         "HERO_SHOT": hero_shot(config),
         "BENEFITS": benefits_html(),
-        "SHOWCASE_INTRO": "The same tasks and lists on Windows at your desk, on the Web anywhere and on Android on the go.",
         "PLATFORM_PREVIEWS": platform_previews(config),
         "UC_COUNT": str(len(config["useCases"])),
         "USE_CASES": use_cases_html(config),
         "FEATURE_ROWS": feature_rows(config),
         "MAGIC_LISTS": magic_lists(config),
         "FRIENDS_FAMILY": friends_family(config),
-        "PLAN_PREVIEW": plan_preview(config),
+        "PLAN_CARDS": plan_cards(config),
         "PRICE_NOTICE": price_notice(config),
+        "ARTICLES": articles_preview(articles),
         "FAQ_PREVIEW": faq_preview(pages),
     })
     return tidy(fill(TEMPLATE.read_text(encoding="utf-8"), values))
@@ -918,15 +1104,15 @@ DOWNLOAD_COPY = {
     "android": ("Get Android App", "My Day, Planned and your lists on your phone."),
 }
 DOWNLOAD_FACTS = {
-    "windows": "Windows 10 or 11, 64-bit (x64). Installs for your user; no administrator rights.",
+    "windows": "Windows 10 (version 2004 or later) or Windows 11, 64-bit. Installs for your user; no administrator rights.",
     "web": "A current browser. Tasks are kept in the browser on this device until you sign in and sync.",
-    "android": "Android 10 or newer.",
+    "android": "Android 10 or newer. Installed from the APK file.",
 }
 
 
 def platforms_html(config: dict, ids: tuple[str, ...] = DOWNLOAD_PLATFORMS) -> str:
-    """Downloads page cards, in the given order; each is the target of its own deep link (/downloads/#windows).
-    Only verified destinations get an action; the rest show their status."""
+    """Downloads page cards in six aligned rows (title, text, facts, status, action, links); each is the target of its
+    own deep link (/downloads/#windows). Only verified destinations get an action; the rest show their status."""
     by_id = {p["id"]: p for p in config["platforms"]}
     demo = demo_url(config)
     cards = []
@@ -935,37 +1121,31 @@ def platforms_html(config: dict, ids: tuple[str, ...] = DOWNLOAD_PLATFORMS) -> s
         status = p["status"]
         action_label, benefit = DOWNLOAD_COPY[pid]
         facts = [f"<li>{esc(DOWNLOAD_FACTS[pid])}</li>"]
-        if p.get("channel"):
-            facts.insert(0, f'<li class="platform-channel">{esc(p["channel"])}</li>')
         if p.get("note"):
-            facts.append(f'<li class="platform-note">{esc(p["note"])}</li>')
+            facts.append(f"<li>{esc(p['note'])}</li>")
         links = []
+        if pid == "web" and status == "available" and demo:
+            links.append(f'<a {link_attrs(demo)} data-acquire="web" data-action="demo" data-cta="demo" data-section="downloads">'
+                         f'{esc(config["demo"].get("label", "Try the demo"))}</a>')
         if status == "available" and p.get("releaseUrl"):
             links.append(f'<a {link_attrs(p["releaseUrl"])}>Release notes</a>')
         if status == "available" and p.get("checksumUrl"):
             links.append(f'<a {link_attrs(p["checksumUrl"])}>SHA-256 checksum</a>')
-        actions = []
         if status == "available":
             kind = "web" if pid == "web" else "download"
-            actions.append(f'<a class="button button--primary" {link_attrs(p["downloadUrl"])} data-acquire="{esc(pid)}" '
-                           f'data-action="{kind}" data-cta="download" data-section="downloads">{esc(action_label)}</a>')
-            if pid == "web" and demo:
-                actions.append(f'<a class="button button--secondary" {link_attrs(demo)} data-acquire="web" data-action="demo" '
-                               f'data-cta="demo" data-section="downloads">{esc(config["demo"].get("label", "Try the demo"))}</a>')
+            action = (f'<a class="button button--primary button--block" {link_attrs(p["downloadUrl"])} data-acquire="{esc(pid)}" '
+                      f'data-action="{kind}" data-cta="download" data-section="downloads" data-testid="download-primary-action">'
+                      f'{esc(action_label)}</a>')
         else:
-            actions.append(f'<span class="status status--{esc(status)}">{STATUS_TEXT[status]}</span>')
-        shot = config.get("screenshots", {}).get(pid)
-        figure = (f'<div class="platform-shot platform-shot--{esc(pid)}">{screenshot_img(shot, SHOT_SIZES[pid])}</div>'
-                  if shot else "")
-        cards.append(f"""<li class="platform platform--{esc(status)}" id="{esc(pid)}" data-platform="{esc(pid)}" data-status="{esc(status)}">
-  {figure}
-  <div class="platform-body">
-    <h2 class="platform-name"><span class="platform-icon">{icon(PLATFORM_ICON[pid], "icon", 24)}</span>{esc(p["label"])}<span class="platform-suggested" hidden>Suggested for this device</span></h2>
-    <p class="platform-sub">{esc(benefit)}</p>
-    <ul class="platform-facts">{"".join(facts)}</ul>
-    <div class="platform-actions">{"".join(actions)}</div>
-    {f'<p class="platform-links">{" · ".join(links)}</p>' if links else ""}
-  </div>
+            action = f'<span class="status">{STATUS_TEXT[status]}</span>'
+        channel = f'<p class="download-channel">{esc(p["channel"])}</p>' if p.get("channel") else ""
+        cards.append(f"""<li class="download-card card" id="{esc(pid)}" data-platform="{esc(pid)}" data-status="{esc(status)}">
+  <div class="download-head"><h2 class="card-title"><span class="tile-icon">{icon(PLATFORM_ICON[pid], "icon", 24)}</span>{esc(p["label"])}</h2><span class="download-suggested" hidden>Suggested for this device</span></div>
+  <p class="download-text">{esc(benefit)}</p>
+  <ul class="download-facts">{"".join(facts)}</ul>
+  <div>{channel}</div>
+  <div class="download-actions">{action}</div>
+  <p class="download-links">{" · ".join(links)}</p>
 </li>""")
     return "\n".join(cards)
 
@@ -983,7 +1163,7 @@ def render_downloads(config: dict, assets: dict, year: int) -> str:
     <section class="section section--flush" aria-label="Platforms">
       <div class="container">
         {warning}
-        <ul class="platform-grid platform-grid--downloads">
+        <ul class="download-grid">
           {platforms_html(config)}
         </ul>
         {planned}
@@ -1035,39 +1215,37 @@ def render_features(config: dict, assets: dict, year: int) -> str:
                  body=body, page="features", trail=[("Home", "/"), ("Features", "/features/")])
 
 
+ENT_CLASS = {"yes": "ent-yes", "no": "ent-no", "partial": "ent-planned", "tbc": "ent-planned"}
+
+
 def render_pricing(config: dict, assets: dict, year: int) -> str:
-    cards = []
-    for p in config["plans"]:
-        items = "".join(f'<li>{icon("check", "plan-check", 18)}<span>{esc(x)}</span></li>' for x in p["includes"])
-        note = f'<p class="plan-extra">{esc(p["extra"])}</p>' if p.get("extra") else ""
-        featured = " plan--featured" if p.get("featured") else ""
-        cards.append(f"""<article class="plan{featured}" data-plan="{esc(p["id"])}">
-  <header class="plan-head"><h2>{esc(p["name"])}</h2><p class="plan-desc">{esc(p["summary"])}</p></header>
-  {price_html(p)}
-  {note}
-  <ul class="plan-features">{items}</ul>
-  {plan_action(config, p)}
-</article>""")
+    ent = config["entitlements"]
     head = "".join(f'<th scope="col">{esc(p["name"])}</th>' for p in config["plans"])
-    rows = "".join(f'<tr><th scope="row">{esc(r["label"])}</th>' + "".join(f"<td>{esc(v)}</td>" for v in r["values"]) + "</tr>"
-                   for r in config["planComparison"])
+    rows = "".join(f'<tr id="compare-{esc(r["id"])}"><th scope="row">{esc(r["label"])}</th>'
+                   + "".join(f'<td class="{ENT_CLASS[st]}">{esc(text)}</td>' for st, text in r["cells"]) + "</tr>"
+                   for r in ent["rows"])
     body = f"""{page_head("Plans & Pricing", "Free on your devices. Sync when you want it.",
                           "Four simple plans. Prices are yearly and include VAT.")}
     <section class="section section--flush" aria-label="Plans">
       <div class="container">
+        <ul class="card-grid card-grid--4 plans">{plan_cards(config, "h2")}</ul>
         {price_notice(config)}
-        <div class="plans plans--four">{"".join(cards)}</div>
       </div>
     </section>
     <section class="section section--compact" aria-labelledby="compare-title">
       <div class="container">
-        <h2 id="compare-title">Compare plans</h2>
+        <h2 id="compare-title" class="section-title">Compare plans</h2>
         <div class="table-wrap"><table class="compare">
-          <thead><tr><th scope="col">Plan</th>{head}</tr></thead>
+          <thead><tr><th scope="col">What you get</th>{head}</tr></thead>
           <tbody>{rows}</tbody>
         </table></div>
-        <p class="fine-print">"Coming" means being built and not available yet. Limits marked "to be confirmed" are not
-          final. Desktop extras (Mail, Calendar, Notes, Contacts) are free in the Windows app on every plan.</p>
+        <p class="fine-print">"To be confirmed" means the amount is not final yet. Desktop extras (Mail, Calendar, Notes,
+          Contacts) are free in the Windows app on every plan. Paying for Friends &amp; Family never gives anyone access to
+          another member's own tasks.</p>
+        <h2 class="subhead">Without an account or with a free one?</h2>
+        <p class="prose-p">Without an account, Alondra1 keeps your tasks on the device you use; nothing is sent anywhere.
+          A free account (sign in with an email code, no password) adds shared lists with family and friends. Your own
+          tasks still stay on each device until you choose a plan with sync.</p>
         <h2 class="subhead">Cancelling and your data</h2>
         <p class="prose-p">Everything on your devices stays there and keeps working whatever your plan. When a paid plan
           ends, your synced data first stays fully usable for a short grace period, then becomes read-only so you can
@@ -1413,6 +1591,19 @@ def render_legal(slug: str, config: dict, legal: dict, assets: dict, year: int, 
 # Build
 # ---------------------------------------------------------------------------------------------------------------
 
+def render_404(config: dict, assets: dict, year: int) -> str:
+    """The error page in the shared shell (header, footer, themes); never indexed, no canonical URL."""
+    body = ('<section class="not-found"><div><img src="/images/alondra1-logo-256.png" alt="" width="96" height="96">'
+            '<h1>Page not found</h1><p>This page does not exist. Everything is one click away from the home page.</p>'
+            '<a class="button button--primary" href="/">Go to the home page</a></div></section>')
+    page = shell(config, assets, year, path="/404.html", title="Page not found", description="This page does not exist.",
+                 body=body, page="404")
+    page = re.sub(r'\s*<link rel="canonical"[^>]*>', "", page)
+    if 'name="robots"' not in page:
+        page = page.replace("<title>", '<meta name="robots" content="noindex">\n  <title>', 1)
+    return page
+
+
 def write(out: Path, path: str, text: str) -> None:
     target = out / path.strip("/") / "index.html" if path.endswith("/") else out / path.lstrip("/")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -1445,11 +1636,11 @@ def build(out: Path, env: dict[str, str] | None = None, year: int | None = None,
         shutil.rmtree(out)
     shutil.copytree(PUBLIC, out)
     year = year or today.year
-    assets = {"css": fingerprint(STATIC / "styles.css", out), "js": fingerprint(STATIC / "main.js", out)}
+    assets = {"css": fingerprint(STATIC / "styles.css", out, token_css()), "js": fingerprint(STATIC / "main.js", out)}
     assets["analytics"] = analytics_tags(config, out)
 
     routes: list[tuple[str, str]] = [
-        ("/", render_home(config, assets, year, pages)),
+        ("/", render_home(config, assets, year, pages, articles)),
         ("/downloads/", render_downloads(config, assets, year)),
         ("/features/", render_features(config, assets, year)),
         ("/pricing/", render_pricing(config, assets, year)),
@@ -1488,8 +1679,7 @@ def build(out: Path, env: dict[str, str] | None = None, year: int | None = None,
         (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
                                          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                          + urls + "</urlset>\n", encoding="utf-8", newline="\n")
-    not_found = (ROOT / "src" / "404.html").read_text(encoding="utf-8").replace("{{CSS}}", assets["css"])
-    (out / "404.html").write_text(not_found, encoding="utf-8", newline="\n")
+    (out / "404.html").write_text(render_404(config, assets, year), encoding="utf-8", newline="\n")
     config["routes"] = [path for path, _ in routes]
     if not login_url(config):
         print("note: login URL not configured; Sign in buttons are hidden", file=sys.stderr)
