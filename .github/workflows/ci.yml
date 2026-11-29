@@ -19,9 +19,12 @@ jobs:
     runs-on: [self-hosted, Linux, local]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: "3.13"
+      # Python from uv (actions/setup-python has builds only for Ubuntu; the self-hosted runners also run Linux Mint).
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Python 3.13 (job-local virtual environment with pip, first on PATH)
+        run: |
+          uv venv --seed --python 3.13 "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Content and page tests
         run: python -I -m unittest discover -s tests -t . -v
       - name: Build (dev and prod variants)
@@ -47,6 +50,9 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Build the image
         run: docker build -t alondra1-landing:ci .
+      # The self-hosted runner keeps Docker state between jobs: remove this job's own leftovers first.
+      - name: Remove leftovers of an earlier run
+        run: docker rm -f landing-prod landing-dev 2> /dev/null || true
       - name: Smoke test both variants (read-only, as deployed)
         run: |
           run() { docker run -d --name "landing-$1" -e ALONDRA1_ENVIRONMENT="$1" -p "127.0.0.1:$2:8080" --read-only \
@@ -75,6 +81,9 @@ jobs:
       - name: Container logs
         if: always()
         run: docker logs landing-prod || true; docker logs landing-dev || true
+      - name: Clean up
+        if: always()
+        run: docker rm -f landing-prod landing-dev 2> /dev/null || true
 
   secrets-scan:
     runs-on: [self-hosted, Linux, local]
