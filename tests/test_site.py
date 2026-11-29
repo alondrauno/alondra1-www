@@ -281,7 +281,7 @@ class BuiltPage(unittest.TestCase):
     def test_section_order(self):
         # Landing V4 §3: hero, platform showcase (also the old #download anchor), use cases, features, Plan for me,
         # (demo and the dev notes where they apply), pricing, final CTA.
-        expected = ["site-header", "hero", "download", "use-cases", "features", "plan-for-me", "pricing",
+        expected = ["site-header", "hero", "download", "use-cases", "uc-viewport", "features", "plan-for-me", "pricing",
                     "section final-cta", "site-footer"]
         self.assertEqual(self.page.order, expected)
 

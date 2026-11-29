@@ -601,8 +601,8 @@ def magic_lists(config: dict) -> str:
         <figure class="magic-example">
           <figcaption class="magic-tag">Example</figcaption>
           <p class="magic-prompt"><span class="visually-hidden">Example request: </span>“{esc(prompt)}”</p>
-          <p class="magic-result-title">Summer vacation</p>
-          <ul class="magic-result" aria-label="Example result">{rows}</ul>
+          <p class="magic-result-title" id="magic-result-title">Summer vacation <span class="visually-hidden">(example result)</span></p>
+          <ul class="magic-result" aria-labelledby="magic-result-title">{rows}</ul>
         </figure>
       </div>
     </section>"""

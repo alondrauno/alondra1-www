@@ -79,11 +79,12 @@
           <button class="uc-nav" type="button" data-uc="prev" aria-label="Previous examples" aria-controls="uc-viewport">{{ICON_CHEVRON_LEFT}}</button>
           <button class="uc-nav" type="button" data-uc="next" aria-label="Next examples" aria-controls="uc-viewport">{{ICON_CHEVRON_RIGHT}}</button>
         </div>
-        <div class="uc-viewport" id="uc-viewport" role="region" aria-label="Everyday examples, {{UC_COUNT}} lists" aria-describedby="uc-hint" tabindex="0">
+        <section class="uc-viewport" id="uc-viewport" aria-labelledby="uc-region" aria-describedby="uc-hint" tabindex="0">
+          <h3 class="visually-hidden" id="uc-region">Everyday examples, {{UC_COUNT}} lists</h3>
           <ul class="uc-track">
             {{USE_CASES}}
           </ul>
-        </div>
+        </section>
       </div>
     </section>
 
