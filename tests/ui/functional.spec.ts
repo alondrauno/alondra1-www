@@ -63,6 +63,8 @@ test("T29 the theme is set before the body is painted, and blocked storage falls
 });
 
 test("T30 switching theme keeps the page, scroll position, gallery page and layout", async ({ page }) => {
+  // Reduced motion: scrolling is instant, so "before" is a settled position (Firefox smooth-scrolls otherwise).
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.locator("[data-gallery-next]").click();
   await page.locator("[data-gallery-next]").click();
@@ -136,8 +138,8 @@ test("T11 ticks update progress and survive navigating away and back", async ({ 
 test("T12 Try this list opens the matching demo list; the page makes no external or AI requests", async ({ page }) => {
   const external: string[] = [];
   page.on("request", (r) => { if (!r.url().startsWith("http://127.0.0.1:8091")) external.push(r.url()); });
-  await page.goto("/");
-  await settle(page);
+  await page.goto("/", { waitUntil: "load" });
+  await page.waitForTimeout(500);
   const links = await page.locator("[data-scenario-cta]").evaluateAll((a) => a.map((x) => [x.getAttribute("data-scenario-cta"), (x as HTMLAnchorElement).href]));
   expect(links).toHaveLength(14);
   for (const [id, href] of links) expect(href).toContain(`scenario=${id}`);

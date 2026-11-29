@@ -32,9 +32,14 @@ export async function useTheme(page: Page, theme: Theme | "system") {
   }, theme);
 }
 
+/** The page is ready to measure: loaded, fonts ready, every displayed image finished (network idle is not used: Firefox
+ * may keep a connection open). */
 export async function settle(page: Page) {
+  await page.waitForLoadState("load");
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() => Array.from(document.images)
+    .filter((img) => img.offsetParent !== null && img.loading !== "lazy" && !img.src.startsWith("data:"))
+    .every((img) => img.complete));
 }
 
 export async function noHorizontalOverflow(page: Page) {

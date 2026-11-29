@@ -209,7 +209,9 @@ strong { font-weight: 600; }
 .hero { padding: var(--s7) 0 var(--section); }
 .hero-inner { display: grid; gap: var(--s7); align-items: center; }
 @media (min-width: 960px) { .hero-inner { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--s8); } .hero { padding-top: var(--s8); } }
-.hero h1 { font-size: clamp(2.25rem, 4vw + 1rem, 3.5rem); line-height: 1.15; }
+.hero h1 { font-size: clamp(2rem, 4vw + 1rem, 3.5rem); line-height: 1.15; }
+.hero-inner > * { min-width: 0; }
+@media (max-width: 479px) { .hero .nowrap { white-space: normal; } }
 .lede { margin-top: var(--s4); max-width: 34rem; color: var(--text-muted); font-size: 1.125rem; }
 .cta-row { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s6); }
 .cta-row--center { justify-content: center; }
@@ -364,8 +366,10 @@ strong { font-weight: 600; }
 .plan-lists { display: grid; align-content: start; gap: var(--s4); }
 .plan-lists h3 { font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: var(--s2); }
 .plan-lists .check-list { font-size: 0.9375rem; }
-.plan-action { display: grid; gap: var(--s2); align-content: start; }
-.plan-action p { color: var(--text-muted); font-size: 0.8125rem; text-align: center; }
+/* Button row stretches to the tallest card's button; notes reserve three lines, so buttons share one height. */
+.plan-action { display: grid; grid-template-rows: 1fr auto; gap: var(--s2); align-content: stretch; }
+.plan-action .button { height: 100%; }
+.plan-action p { color: var(--text-muted); font-size: 0.8125rem; text-align: center; min-height: 4.8em; }
 .price-notice { display: flex; gap: var(--s2); align-items: flex-start; justify-content: center; max-width: 760px; margin: var(--s5) auto 0; color: var(--text-muted); font-size: 0.9375rem; text-align: center; }
 .price-notice .icon { margin-top: 3px; }
 

@@ -272,3 +272,26 @@ test("T21 downloads on phones: natural stack, safety notice and checksums visibl
     for (let i = 1; i < cards.length; i++) expect(cards[i].y).toBeGreaterThan(cards[i - 1].y + cards[i - 1].height - 1);
   }
 });
+
+// Fonts differ by system (Segoe UI on Windows, DejaVu or Liberation on Linux, SF on Apple): the layout must hold
+// with a wide fallback font too. CSP is bypassed only to inject the test font.
+test.describe("wide fallback font", () => {
+  test.use({ bypassCSP: true });
+  for (const width of [320, 360, 768, 1100, 1440]) {
+    test(`no overflow and aligned plan actions with a wide font at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      for (const route of KEY_ROUTES) {
+        await page.goto(route);
+        await page.addStyleTag({ content: 'body, body * { font-family: Verdana, "DejaVu Sans", sans-serif !important; }' });
+        await settle(page);
+        await noHorizontalOverflow(page);
+        if (route === "/" || route === "/pricing/") {
+          const actions = await boxes(page, ".plans .plan-action .button");
+          const rows = new Map<number, typeof actions>();
+          for (const a of actions) rows.set(Math.round(a.y), [...(rows.get(Math.round(a.y)) || []), a]);
+          for (const row of rows.values()) expect(spread(row.map((a) => a.height)), `${route} action heights`).toBeLessThanOrEqual(1);
+        }
+      }
+    });
+  }
+});
