@@ -83,76 +83,63 @@
   },
   "plans": [
     {
+      "id": "unregistered",
+      "name": "Unregistered",
+      "price": "€0",
+      "period": "",
+      "summary": "No account. Your tasks on your device.",
+      "includes": [
+        "Tasks, lists, My Day, repeats and reminders",
+        "Works offline",
+        "Files on tasks, kept on your device (Windows, Android)",
+        "Desktop extras in the Windows app"
+      ],
+      "ctaKind": "get-app"
+    },
+    {
       "id": "free",
       "name": "Free",
-      "priceLabel": "No cost",
-      "periodLabel": "",
-      "description": "Your everyday essentials, free.",
-      "features": [
-        "To-do",
-        "Mail",
-        "Calendar",
-        "Notes",
-        "Contacts"
+      "price": "€0",
+      "period": "",
+      "summary": "A free account. Shared lists are coming.",
+      "includes": [
+        "Everything without an account",
+        "Sign in with an email code, no password",
+        "Shared lists with friends and family (coming)"
       ],
-      "ctaLabel": "Get Started Free",
-      "ctaUrl": "/downloads/",
-      "featured": false,
-      "enabled": true
+      "ctaKind": "sign-in"
     },
     {
       "id": "personal",
       "name": "Personal",
-      "priceLabel": "Pricing coming soon",
-      "periodLabel": "",
-      "description": "Keep your life connected and archived.",
-      "features": [
+      "price": "€10",
+      "period": "per year",
+      "summary": "Your tasks on all your devices.",
+      "includes": [
         "Everything in Free",
-        "Cloud sync",
-        "Archive"
+        "Sync between your devices",
+        "Files on tasks in the cloud",
+        "Plan for me",
+        "Mail archive in the Windows app"
       ],
-      "ctaLabel": "Upgrade to Personal",
-      "ctaUrl": "",
-      "featured": true,
-      "enabled": false
+      "ctaKind": "demo",
+      "featured": true
     },
     {
       "id": "family",
       "name": "Friends & Family",
-      "priceLabel": "Pricing coming soon",
-      "periodLabel": "",
-      "description": "A shared space for your household.",
-      "features": [
-        "Everything in Personal",
-        "Cloud sync",
-        "Archive",
-        "Family space",
-        "Member invites"
+      "price": "€25",
+      "period": "per year",
+      "summary": "Five people, one subscription.",
+      "extra": "5 members included. €5 a year for each additional member.",
+      "includes": [
+        "Everything in Personal, for each member",
+        "Private accounts: nobody sees another member's tasks",
+        "Shared spaces and lists (coming)"
       ],
-      "ctaLabel": "Choose Friends & Family",
-      "ctaUrl": "",
-      "featured": false,
-      "enabled": false
-    },
-    {
-      "id": "enterprise",
-      "name": "Enterprise",
-      "priceLabel": "Contact us",
-      "periodLabel": "",
-      "description": "Managed spaces and roles for your team.",
-      "features": [
-        "Everything in Friends & Family",
-        "Cloud sync",
-        "Archive",
-        "Managed spaces and roles"
-      ],
-      "ctaLabel": "Contact sales",
-      "ctaUrl": "",
-      "featured": false,
-      "enabled": false
+      "ctaKind": "demo"
     }
   ],
-  "plansNote": "Mail and Contacts are in the Windows app. The Android app has To-do, Notes and Calendar. Paid plans are not on sale yet: prices are pending approval.",
   "platforms": [
     {
       "id": "windows",
@@ -210,6 +197,119 @@
         "To-do",
         "Notes",
         "Calendar"
+      ]
+    }
+  ],
+  "priceNotice": "Planned prices. Payments are not open yet: nothing can be bought and nothing is charged. The introductory offer and the maximum group size are still being finalized.",
+  "planComparison": [
+    {
+      "id": "local",
+      "label": "Tasks, lists, reminders on your device",
+      "values": [
+        "Yes",
+        "Yes",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "id": "account",
+      "label": "Account",
+      "values": [
+        "Not needed",
+        "Free account",
+        "Yes",
+        "One per member"
+      ]
+    },
+    {
+      "id": "sync",
+      "label": "Sync between devices",
+      "values": [
+        "—",
+        "—",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "id": "sharing",
+      "label": "Shared lists",
+      "values": [
+        "—",
+        "Coming",
+        "Coming",
+        "Coming"
+      ]
+    },
+    {
+      "id": "members",
+      "label": "People",
+      "values": [
+        "1",
+        "1",
+        "1",
+        "5 included, +€5 a year each (maximum to be confirmed)"
+      ]
+    },
+    {
+      "id": "device-files",
+      "label": "Files on tasks, on your device",
+      "values": [
+        "Windows, Android",
+        "Windows, Android",
+        "Windows, Android",
+        "Windows, Android"
+      ]
+    },
+    {
+      "id": "cloud-files",
+      "label": "Files on tasks, in the cloud",
+      "values": [
+        "—",
+        "—",
+        "Yes",
+        "Yes"
+      ]
+    },
+    {
+      "id": "storage",
+      "label": "Cloud storage",
+      "values": [
+        "—",
+        "—",
+        "5 GB (to be confirmed)",
+        "15 GB shared (to be confirmed)"
+      ]
+    },
+    {
+      "id": "ai",
+      "label": "Plan for me",
+      "values": [
+        "—",
+        "Not included",
+        "Included, allowance to be confirmed",
+        "Included, shared allowance to be confirmed"
+      ]
+    },
+    {
+      "id": "archive",
+      "label": "Mail archive (Windows app)",
+      "values": [
+        "—",
+        "—",
+        "Within storage",
+        "Within storage"
+      ]
+    },
+    {
+      "id": "price",
+      "label": "Price, VAT included",
+      "values": [
+        "€0",
+        "€0",
+        "€10 a year",
+        "€25 a year"
       ]
     }
   ]

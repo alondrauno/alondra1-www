@@ -1,4 +1,4 @@
-// Alondra1 landing: mobile menu, header state, footer year. Analytics (if enabled) is loaded separately by build.py.
+// Alondra1 public site: menus, header state, footer year, example lists, templates and article search. Analytics (if enabled) is loaded separately by build.py.
 (function () {
   "use strict";
   var root = document.documentElement;
@@ -77,8 +77,11 @@
     var year = document.querySelector("[data-year]");
     if (year) year.textContent = String(new Date().getFullYear());
 
+    setUpResourcesMenu();
     setUpUseCases();
     setUpDownloads();
+    setUpTemplates();
+    setUpArticles();
     setUpClickEvents();
   });
 
@@ -132,10 +135,17 @@
       var width = card ? card.getBoundingClientRect().width + gap : viewportEl.clientWidth;
       return Math.max(width, Math.floor(viewportEl.clientWidth / width) * width);
     }
+    var position = section.querySelector("[data-uc-position]");
     function update() {
       var max = viewportEl.scrollWidth - viewportEl.clientWidth - 2;
       prev.disabled = viewportEl.scrollLeft <= 2;
       next.disabled = viewportEl.scrollLeft >= max;
+      var card = viewportEl.querySelector(".uc-card");
+      if (position && card) {
+        var width = card.getBoundingClientRect().width + 16;
+        position.textContent = String(Math.min(Math.round(viewportEl.scrollLeft / width) + 1,
+          viewportEl.querySelectorAll(".uc-card").length));
+      }
     }
     prev.addEventListener("click", function () {
       viewportEl.scrollBy({ left: -step(), behavior: reducedMotion() ? "auto" : "smooth" });
@@ -184,11 +194,115 @@
     track("downloads_page_view", { entry_source: source, viewport_category: viewport() });
   }
 
+  // Resources menu in the header: a disclosure button. Escape, a click outside or leaving it with Tab closes it.
+  function setUpResourcesMenu() {
+    var button = document.querySelector(".nav-menu-toggle");
+    var menu = button && document.getElementById(button.getAttribute("aria-controls"));
+    if (!button || !menu) return;
+    function set(open, focusButton) {
+      button.setAttribute("aria-expanded", String(open));
+      menu.classList.toggle("is-open", open);
+      if (!open && focusButton) button.focus();
+    }
+    button.addEventListener("click", function (event) {
+      event.stopPropagation();
+      set(button.getAttribute("aria-expanded") !== "true", false);
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && button.getAttribute("aria-expanded") === "true") set(false, true);
+    });
+    document.addEventListener("click", function (event) {
+      if (!menu.contains(event.target)) set(false, false);
+    });
+    menu.addEventListener("focusout", function (event) {
+      if (event.relatedTarget && !menu.contains(event.relatedTarget) && event.relatedTarget !== button) set(false, false);
+    });
+  }
+
+  // Filter cards by a search box and optional category chips; announce the count.
+  function filterCards(cards, query, category, countEl, noun) {
+    var shown = 0;
+    cards.forEach(function (card) {
+      var text = card.getAttribute("data-search") || "";
+      var match = (!query || text.indexOf(query) !== -1) && (!category || card.getAttribute("data-category") === category);
+      var item = card.closest("li") || card;
+      if (match) { item.removeAttribute("data-hidden-by-filter"); shown++; } else { item.setAttribute("data-hidden-by-filter", ""); }
+    });
+    if (countEl) countEl.textContent = shown === cards.length ? "" : shown + " of " + cards.length + " " + noun;
+    return shown;
+  }
+
+  // Templates: search, category, reset, copy checklist. Nothing is sent or imported without the visitor's action.
+  function setUpTemplates() {
+    var cards = Array.prototype.slice.call(document.querySelectorAll("[data-template-card]"));
+    if (!cards.length) return;
+    var bar = document.querySelector("[data-template-filters]");
+    var search = document.querySelector("[data-template-search]");
+    var count = document.querySelector("[data-template-count]");
+    var category = "";
+    if (bar) {
+      bar.hidden = false;
+      var apply = function () { filterCards(cards, search.value.trim().toLowerCase(), category, count, "templates"); };
+      search.addEventListener("input", apply);
+      bar.addEventListener("click", function (event) {
+        var chip = event.target.closest && event.target.closest("[data-filter]");
+        if (!chip) return;
+        category = chip.getAttribute("data-filter");
+        bar.querySelectorAll("[data-filter]").forEach(function (c) { c.setAttribute("aria-pressed", String(c === chip)); });
+        apply();
+      });
+    }
+    cards.forEach(function (card) {
+      var id = card.getAttribute("data-template-card");
+      var reset = card.querySelector("[data-template-reset]");
+      var copy = card.querySelector("[data-copy-template]");
+      if (reset) {
+        reset.hidden = false;
+        reset.addEventListener("click", function () {
+          card.querySelectorAll('input[type="checkbox"]').forEach(function (box) { box.checked = false; });
+        });
+      }
+      if (copy && navigator.clipboard) {
+        copy.hidden = false;
+        copy.addEventListener("click", function () {
+          var text = card.querySelector("[data-template-text]").textContent;
+          navigator.clipboard.writeText(text).then(function () {
+            copy.textContent = "Copied";
+            track("template_copied", { template_id: id });
+          });
+        });
+      }
+      var details = card.querySelector("details");
+      if (details) details.addEventListener("toggle", function () {
+        if (details.open) track("template_preview", { template_id: id });
+      });
+    });
+  }
+
+  // Articles: search the listed articles (published ones only are built); record which article is read.
+  function setUpArticles() {
+    var view = document.querySelector("[data-article-view]");
+    if (view) track("article_view", { article_slug: view.getAttribute("data-article-view") });
+    var cards = Array.prototype.slice.call(document.querySelectorAll("[data-article]"));
+    var bar = document.querySelector("[data-article-filters]");
+    var search = document.querySelector("[data-article-search]");
+    if (!cards.length || !bar || !search) return;
+    bar.hidden = false;
+    var count = document.querySelector("[data-article-count]");
+    search.addEventListener("input", function () {
+      filterCards(cards, search.value.trim().toLowerCase(), "", count, "articles");
+    });
+  }
+
   // Clicks on calls to action: which one and where, never more. A click is not a completed download or install.
   function setUpClickEvents() {
     document.addEventListener("click", function (event) {
       var el = event.target.closest && event.target.closest("[data-cta], [data-platform-cta], [data-acquire]");
       if (!el) return;
+      if (el.getAttribute("data-cta") === "template-use") {
+        track("template_use", { template_id: el.getAttribute("data-template") });
+        return;
+      }
       if (el.hasAttribute("data-acquire")) {
         var card = el.closest(".platform");
         track("download_acquisition_clicked", {

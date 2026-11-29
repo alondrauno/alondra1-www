@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{DESCRIPTION}}">
+  <link rel="canonical" href="{{SITE_URL}}{{PATH}}">
+  {{ROBOTS_META}}
+  <meta name="theme-color" content="#FBF9FE">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="alternate" type="application/rss+xml" title="Alondra1 articles" href="/articles/feed.xml">
+  <meta property="og:type" content="{{OG_TYPE}}">
+  <meta property="og:site_name" content="Alondra1">
+  <meta property="og:title" content="{{OG_TITLE}}">
+  <meta property="og:description" content="{{DESCRIPTION}}">
+  <meta property="og:url" content="{{SITE_URL}}{{PATH}}">
+  <meta property="og:image" content="{{SITE_URL}}/images/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Alondra1 bird logo with the words: Your personal to-do companion">
+  <meta name="twitter:card" content="summary_large_image">
+  {{JSON_LD}}
+  {{ANALYTICS}}
+  <link rel="stylesheet" href="{{CSS}}">
+  <script src="{{JS}}"></script>
+</head>
+<body class="{{PAGE_CLASS}}" data-page="{{PAGE_ID}}">
+  <a class="skip-link" href="#main">Skip to content</a>
+  {{ENV_BANNER}}
+  {{HEADER}}
+
+  <main id="main">
+    {{BREADCRUMBS}}
+    {{BODY}}
+  </main>
+
+  {{FOOTER}}
+
+  {{CONSENT_BANNER}}
+</body>
+</html>

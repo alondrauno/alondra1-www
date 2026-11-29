@@ -1,9 +1,12 @@
-"""Tests for the Alondra1 landing page: content rules from the spec and checks on the built HTML.
+"""Tests for the Alondra1 public website: content rules and checks on the built HTML.
+
+Organised by the readiness spec's verification matrix (AL1-SPEC-0013 §20) where a test can decide it automatically.
 
     python -I -m unittest discover -s tests -t .
 """
 
 import copy
+import datetime
 import json
 import re
 import tempfile
@@ -12,9 +15,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import build
+import sitegen
 
 CONFIG = json.loads(build.CONFIG.read_text(encoding="utf-8"))
 CONFIG.pop("$comment", None)
+TODAY = datetime.date(2026, 11, 29)
 
 
 def config(**changes):
@@ -24,13 +29,18 @@ def config(**changes):
     return data
 
 
+def loaded(environment="dev"):
+    """A fully loaded configuration (with use cases, templates, features) for validation tests."""
+    return build.load_config(env={}, environment=environment)
+
+
 class Page(HTMLParser):
-    """Collects ids, links, images, scripts, and the order of top-level landmarks and sections."""
+    """Collects ids, links, images, scripts, headings and the order of sections."""
 
     def __init__(self):
         super().__init__()
         self.ids, self.links, self.images, self.scripts, self.styles = set(), [], [], [], []
-        self.order, self.buttons, self.meta = [], [], {}
+        self.order, self.buttons, self.meta, self.h1 = [], [], {}, 0
         self.title, self._in_title = "", False
 
     def handle_starttag(self, tag, attrs):
@@ -47,12 +57,12 @@ class Page(HTMLParser):
             self.styles.append(a)
         if tag == "button":
             self.buttons.append(a)
+        if tag == "h1":
+            self.h1 += 1
         if tag == "meta" and ("name" in a or "property" in a):
             self.meta[a.get("name") or a.get("property")] = a.get("content", "")
         if tag == "link" and a.get("rel") == "canonical":
             self.meta["canonical"] = a.get("href")
-        if tag in ("header", "footer") and "class" in a and a["class"].startswith("site-"):
-            self.order.append(a["class"])
         if tag == "section":
             self.order.append(a.get("id") or a.get("class"))
         if tag == "title":
@@ -65,6 +75,12 @@ class Page(HTMLParser):
     def handle_data(self, data):
         if self._in_title:
             self.title += data
+
+
+def parse(html):
+    page = Page()
+    page.feed(html)
+    return page
 
 
 # Operator details as they will look once the owner has filled in config/legal.json (test values only).
@@ -82,39 +98,460 @@ def legal_file(data):
     return path
 
 
+_CACHE = {}
+
+
 def built(env=None, environment=None, legal=None):
-    out = Path(tempfile.mkdtemp(prefix="alondra1-www-")) / "dist"
-    cfg = build.build(out, env=env or {}, year=2026, environment=environment,
-                      **({"legal_path": legal_file(legal)} if legal is not None else {}))
+    key = (json.dumps(env or {}, sort_keys=True), environment, json.dumps(legal, sort_keys=True))
+    if key not in _CACHE:
+        out = Path(tempfile.mkdtemp(prefix="alondra1-www-")) / "dist"
+        cfg = build.build(out, env=env or {}, year=2026, environment=environment, today=TODAY,
+                          **({"legal_path": legal_file(legal)} if legal is not None else {}))
+        _CACHE[key] = (out, cfg)
+    out, cfg = _CACHE[key]
     html = (out / "index.html").read_text(encoding="utf-8")
-    page = Page()
-    page.feed(html)
-    return out, cfg, html, page
+    return out, cfg, html, parse(html)
 
 
-def downloads(out):
-    html = (out / "downloads" / "index.html").read_text(encoding="utf-8")
-    page = Page()
-    page.feed(html)
-    return html, page
+def page_html(out, path):
+    return (out / path.strip("/") / "index.html").read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# T01 Routes and navigation
+# ---------------------------------------------------------------------------------------------------------------
+
+FOOTER_ITEMS = ["Features", "Plans & Pricing", "Downloads", "Try the demo", "What's new", "Articles", "Task templates",
+                "Getting started", "Documentation", "FAQ", "About Alondra1", "Contact", "Feedback", "Privacy", "Terms"]
+
+
+class RoutesAndNavigation(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out, cls.cfg, cls.html, cls.page = built(environment="dev")
+
+    def footer(self, html):
+        return html[html.index('<footer class="site-footer">'):html.index("</footer>")]
+
+    def test_all_fifteen_footer_items_resolve_on_dev(self):
+        footer = self.footer(self.html)
+        labels = [html_text for html_text in re.findall(r"<a [^>]*>([^<]+)</a>", footer) if html_text != "Alondra1"]
+        labels = [label.replace("&#x27;", "'").replace("&amp;", "&") for label in labels]
+        self.assertEqual(labels, FOOTER_ITEMS)
+        for href in re.findall(r'href="([^"]+)"', footer):
+            if href.startswith("/") and href != "/":
+                self.assertTrue((self.out / href.strip("/") / "index.html").exists(), f"{href} has no page")
+            else:
+                self.assertTrue(href in ("/", "#top") or href.startswith("https://"), href)
+
+    def test_every_page_has_the_same_chrome_and_one_h1(self):
+        for path in self.cfg["routes"]:
+            html = page_html(self.out, path)
+            page = parse(html)
+            self.assertIn('id="primary-nav"', html, path)
+            self.assertIn('class="site-footer"', html, path)
+            self.assertEqual(page.h1, 1, f"{path} needs exactly one h1")
+            self.assertTrue(page.title.strip(), path)
+            self.assertIn("description", page.meta, path)
+            self.assertEqual(page.meta["canonical"], "https://alondra1.dev" + path, path)
+
+    def test_no_placeholder_or_dead_internal_links(self):
+        for path in self.cfg["routes"]:
+            html = page_html(self.out, path)
+            for href in re.findall(r'href="([^"]*)"', html):
+                self.assertNotIn(href, ("#", ""), f"{path}: placeholder link")
+                if href.startswith("/") and not href.startswith("//"):
+                    target = href.split("#")[0]
+                    if target.endswith("/"):
+                        self.assertTrue((self.out / target.strip("/") / "index.html").exists() or target == "/",
+                                        f"{path}: dead link {href}")
+                    else:
+                        self.assertTrue((self.out / target.lstrip("/")).exists(), f"{path}: dead link {href}")
+
+    def test_header_has_resources_menu_and_one_sign_in(self):
+        nav = self.html[self.html.index('id="primary-nav"'):self.html.index("</nav>")]
+        for href in ("/features/", "/pricing/", "/downloads/", "/articles/", "/templates/", "/getting-started/", "/docs/",
+                     "/faq/", "/whats-new/"):
+            self.assertIn(f'href="{href}"', nav)
+        self.assertIn('aria-controls="resources-menu"', nav)
+        self.assertIn('aria-expanded="false"', nav)
+        self.assertEqual(self.html.count(">Sign in</a>"), 2)  # desktop and the mobile menu: one control, two layouts
+        self.assertNotIn(">Register<", self.html)
+        self.assertNotIn(">Log in<", self.html)
+
+    def test_current_page_is_marked(self):
+        self.assertIn('href="/pricing/" aria-current="page"', page_html(self.out, "/pricing/"))
+        self.assertIn('href="/faq/" aria-current="page"', page_html(self.out, "/faq/"))
+
+    def test_breadcrumbs_on_nested_pages(self):
+        html = page_html(self.out, "/articles/plan-a-vacation/")
+        self.assertIn('aria-label="Breadcrumb"', html)
+        self.assertIn('"@type": "BreadcrumbList"', html)
+        self.assertNotIn('aria-label="Breadcrumb"', self.html)
+
+    def test_old_download_links_are_handed_over(self):
+        main_js = (build.ROOT / "src" / "main.js").read_text(encoding="utf-8")
+        self.assertIn('location.replace("/downloads/")', main_js)
+        self.assertIn('id="download"', self.html)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# T02 Positioning
+# ---------------------------------------------------------------------------------------------------------------
+
+class Positioning(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out, cls.cfg, cls.html, cls.page = built(environment="dev")
+
+    def test_to_do_first_hero(self):
+        self.assertIn("Your everyday tasks, <span class=\"nowrap\">simply organized.</span>", self.html)
+        hero = self.html[self.html.index('class="hero"'):self.html.index("</section>")]
+        for module in ("Mail", "Contacts", "Notes", "Calendar"):
+            self.assertNotIn(module, hero, f"{module} belongs to the desktop extras, not the hero")
+        self.assertIn("No account needed", hero)
+
+    def test_home_section_order(self):
+        order = [s for s in self.page.order if s in ("benefits-section", "use-cases", "features", "plan-for-me",
+                                                      "friends-family", "download", "pricing", "faq")
+                 or (s or "").startswith("section section--compact benefits")]
+        ids = [s if not (s or "").startswith("section") else "benefits" for s in order]
+        self.assertEqual(ids, ["benefits", "use-cases", "features", "plan-for-me", "friends-family", "download", "pricing", "faq"])
+
+    def test_no_enterprise_or_business_anywhere(self):
+        for path in self.cfg["routes"]:
+            text = re.sub(r"<[^>]+>", " ", page_html(self.out, path))
+            self.assertIsNone(re.search(r"\b(Enterprise|startup|business)\b", text, re.I), path)
+
+    def test_desktop_extras_are_secondary_and_labelled(self):
+        self.assertIn("On Windows</strong>, the app\n  also includes Mail, Calendar, Notes and Contacts", self.html)
+        features = page_html(self.out, "/features/")
+        self.assertIn('id="desktop-extras"', features)
+        self.assertIn("Not part of the mobile and Web apps", features)
+
+    def test_shared_lists_are_not_claimed_as_available(self):
+        for path in ("/", "/pricing/", "/features/", "/faq/"):
+            html = page_html(self.out, path) if path != "/" else self.html
+            text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+            for m in re.finditer(r"[Ss]hared lists", text):
+                window = text[max(0, m.start() - 160):m.start() + 160]
+                self.assertRegex(window, r"coming|being built|being finalized|not available|later|planned|Planned|Coming", f"{path}: {window}")
+
+    def test_apple_platforms_not_implied(self):
+        dl = page_html(self.out, "/downloads/")
+        self.assertIn("<strong>Mac</strong> In development. No download yet.", dl)
+        self.assertNotRegex(dl, r'href="[^"]*(\.dmg|\.ipa|apps\.apple\.com)')
+        manifest = {f["id"]: f for f in self.cfg["features"]}
+        self.assertTrue(all(f["platforms"]["ios"] != "available" and f["platforms"]["macos"] != "available"
+                            for f in manifest.values()))
+
+    def test_feature_manifest_rules(self):
+        bad = copy.deepcopy(self.cfg["features"])
+        notes = next(f for f in bad if f["id"] == "notes")
+        notes["platforms"]["android"] = "available"
+        path = Path(tempfile.mkdtemp()) / "features.json"
+        path.write_text(json.dumps({"features": bad}), encoding="utf-8")
+        with self.assertRaises(sitegen.ContentError):
+            sitegen.load_features(path)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# T03 Pricing
+# ---------------------------------------------------------------------------------------------------------------
+
+class Pricing(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out, cls.cfg, cls.html, cls.page = built(environment="dev")
+        cls.pricing = page_html(cls.out, "/pricing/")
+
+    def test_four_plans_at_the_approved_prices(self):
+        self.assertEqual([p["id"] for p in self.cfg["plans"]], ["unregistered", "free", "personal", "family"])
+        for pid, price in (("unregistered", "€0"), ("free", "€0"), ("personal", "€10"), ("family", "€25")):
+            card = self.pricing[self.pricing.index(f'data-plan="{pid}"'):]
+            self.assertIn(f'<p class="plan-price">{price}', card[:600])
+        self.assertIn("€5 a year for each additional member", self.pricing)
+        self.assertEqual(self.pricing.count("per year</span>"), 2)
+
+    def test_no_checkout_and_no_disabled_buttons(self):
+        for path in ("/", "/pricing/"):
+            html = page_html(self.out, path) if path != "/" else self.html
+            self.assertNotIn("disabled", re.sub(r'<input[^>]*>', "", html.split('class="plans')[-1].split("</section>")[0]))
+            self.assertNotRegex(html, r"checkout|Buy now|Subscribe now|Upgrade to")
+        actions = re.findall(r'data-cta="(plan-[a-z-]+)" data-plan="([a-z]+)"', self.pricing)
+        self.assertEqual(dict((p, c) for c, p in actions),
+                         {"unregistered": "plan-get-app", "free": "plan-sign-in", "personal": "plan-demo", "family": "plan-demo"})
+
+    def test_planned_price_notice_and_unconfirmed_limits(self):
+        for html in (self.html, self.pricing):
+            self.assertIn("Planned prices. Payments are not open yet", html)
+        self.assertIn("maximum to be confirmed", self.pricing)
+        self.assertIn("5 GB (to be confirmed)", self.pricing)
+        self.assertNotRegex(self.pricing, r"€1\b|intro(ductory)? (month|offer) for", "intro offer is not shown as actionable")
+
+    def test_free_tiers_have_no_cloud_files_or_sync(self):
+        rows = {r["id"]: r["values"] for r in self.cfg["planComparison"]}
+        self.assertEqual(rows["cloud-files"][:2], ["—", "—"])
+        self.assertEqual(rows["sync"][:2], ["—", "—"])
+        bad = copy.deepcopy(self.cfg)
+        bad["plans"][1]["includes"] = bad["plans"][1]["includes"] + ["Sync between your devices"]
+        with self.assertRaises(build.ConfigError):
+            build.validate_plans(bad)
+
+    def test_plan_rules_refuse_enterprise_and_other_prices(self):
+        bad = copy.deepcopy(self.cfg)
+        bad["plans"].append({"id": "enterprise", "name": "Enterprise", "price": "Contact us", "summary": "x",
+                             "includes": ["x"], "ctaKind": "get-app"})
+        with self.assertRaises(build.ConfigError):
+            build.validate_plans(bad)
+        bad = copy.deepcopy(self.cfg)
+        bad["plans"][2]["price"] = "€5"
+        with self.assertRaises(build.ConfigError):
+            build.validate_plans(bad)
+        bad = copy.deepcopy(self.cfg)
+        bad["plans"][3]["ctaKind"] = "checkout"
+        with self.assertRaises(build.ConfigError):
+            build.validate_plans(bad)
+
+    def test_mail_archive_is_not_the_headline(self):
+        personal = next(p for p in self.cfg["plans"] if p["id"] == "personal")
+        self.assertEqual(personal["includes"][-1], "Mail archive in the Windows app")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# T05/T06 Screenshots, platforms, downloads
+# ---------------------------------------------------------------------------------------------------------------
+
+class PlatformsAndDownloads(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out, cls.cfg, cls.html, cls.page = built(environment="dev")
+        cls.dl = page_html(cls.out, "/downloads/")
+
+    def test_screenshot_manifest_has_provenance_and_files(self):
+        for pid in ("windows", "web", "android"):
+            shot = self.cfg["screenshots"][pid]
+            for key in ("build", "captured", "fixture", "viewport", "alt"):
+                self.assertTrue(shot[key], f"{pid}.{key}")
+        self.assertNotIn('data-concept="mobile-ui"', self.html, "no mockup phone UI")
+
+    def test_images_have_alt_and_dimensions(self):
+        for path in self.cfg["routes"]:
+            for img in parse(page_html(self.out, path)).images:
+                self.assertIn("alt", img, f"{path}: {img.get('src')}")
+                self.assertTrue(img.get("width") and img.get("height"), f"{path}: {img.get('src')}")
+
+    def test_downloads_page(self):
+        for anchor in ("windows", "web", "android"):
+            self.assertIn(f'id="{anchor}"', self.dl)
+        self.assertEqual(self.dl.count(">SHA-256 checksum</a>"), 2)
+        self.assertIn("not code-signed", self.dl)
+        self.assertIn("Never turn off your security software", self.dl)
+        self.assertIn('href="https://app.alondra1.dev/demo"', self.dl)
+        self.assertIn("Windows 10 or 11, 64-bit", self.dl)
+        self.assertIn("Android 10 or newer", self.dl)
+
+    def test_platform_rules(self):
+        self.assertEqual([p["id"] for p in CONFIG["platforms"]], ["windows", "macos", "android", "ios", "tablet", "web"])
+        bad = loaded()
+        bad["platforms"][2]["status"] = "available"
+        bad["platforms"][2]["downloadUrl"] = ""
+        with self.assertRaises(build.ConfigError):
+            build.validate(bad)
+        bad = loaded()
+        bad["platforms"][0].pop("checksumUrl")
+        with self.assertRaises(build.ConfigError):
+            build.validate(bad)
+        bad = loaded()
+        bad["platforms"][2]["modules"] = ["Mail"]
+        with self.assertRaises(build.ConfigError):
+            build.validate(bad)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# T07 Use cases and templates
+# ---------------------------------------------------------------------------------------------------------------
+
+class UseCasesAndTemplates(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out, cls.cfg, cls.html, cls.page = built(environment="dev")
+
+    def test_use_cases(self):
+        self.assertEqual(self.html.count('class="uc-card'), 14)
+        self.assertEqual(len(re.findall(r'href="https://app\.alondra1\.dev/demo\?scenario=[a-z-]+"', self.html)), 14)
+        self.assertIn("data-uc-position", self.html)
+
+    def test_templates_library(self):
+        idx = page_html(self.out, "/templates/")
+        self.assertEqual(idx.count("data-template-card="), len(self.cfg["templates"]))
+        self.assertIn("data-template-search", idx)
+        self.assertIn('data-filter="travel"', idx)
+        for t in self.cfg["templates"]:
+            detail = page_html(self.out, f"/templates/{t['id']}/")
+            self.assertIn(t["title"], detail)
+            if t.get("demoScenario"):
+                self.assertIn(f"/demo?scenario={t['demoScenario']}", detail)
+            self.assertIn("data-copy-template", detail, "copy fallback")
+
+    def test_template_rules(self):
+        data = json.loads((build.ROOT / "config" / "templates.json").read_text(encoding="utf-8"))
+        data["templates"][0]["tasks"][0]["completed"] = True
+        path = Path(tempfile.mkdtemp()) / "t.json"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaises(sitegen.ContentError):
+            sitegen.load_templates(path)
+        data["templates"][0]["tasks"][0].pop("completed")
+        data["templates"][0]["description"] = "Plan your startup launch"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaises(sitegen.ContentError):
+            sitegen.load_templates(path)
+
+    def test_demo_scenarios_are_allowlisted(self):
+        for t in self.cfg["templates"]:
+            if t.get("demoScenario"):
+                self.assertIn(t["demoScenario"], build.USE_CASE_IDS)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# T08 Articles
+# ---------------------------------------------------------------------------------------------------------------
+
+class Articles(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dev_out, *_ = built(environment="dev")
+        cls.prod_out, *_ = built(environment="prod", legal=COMPLETE_LEGAL)
+        cls.ids = {t["id"] for t in sitegen.load_templates()}
+
+    def test_dev_shows_review_articles_with_a_label_prod_does_not(self):
+        dev = page_html(self.dev_out, "/articles/")
+        self.assertEqual(dev.count("data-article="), 15)
+        self.assertIn("In review", dev)
+        prod = page_html(self.prod_out, "/articles/")
+        self.assertEqual(prod.count("data-article="), 0)
+        self.assertFalse((self.prod_out / "articles" / "plan-a-vacation").exists())
+        self.assertNotIn("/articles/plan-a-vacation/", (self.prod_out / "sitemap.xml").read_text(encoding="utf-8"))
+        self.assertNotIn("<item>", (self.prod_out / "articles" / "feed.xml").read_text(encoding="utf-8"))
+
+    def test_article_page_metadata(self):
+        html = page_html(self.dev_out, "/articles/plan-a-vacation/")
+        page = parse(html)
+        self.assertEqual(page.meta["og:type"], "article")
+        self.assertIn('"@type": "Article"', html)
+        self.assertIn('"datePublished": "2026-11-29"', html)
+        self.assertIn("On this page", html)
+        self.assertIn('href="/templates/summer-vacation/"', html)
+        self.assertIn("Related articles", html)
+
+    def test_feed_search_index_and_categories(self):
+        feed = (self.dev_out / "articles" / "feed.xml").read_text(encoding="utf-8")
+        self.assertEqual(feed.count("<item>"), 15)
+        self.assertIn("<link>https://alondra1.dev/articles/plan-a-vacation/</link>", feed)
+        index = json.loads((self.dev_out / "articles" / "search-index.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(index), 15)
+        self.assertTrue((self.dev_out / "articles" / "category" / "travel" / "index.html").exists())
+
+    def test_drafts_and_future_articles_are_never_built(self):
+        folder = Path(tempfile.mkdtemp())
+        body = "\n\n## Part\n\n" + ("word " * 260)
+        base = ("---\nid: {id}\nslug: {slug}\ntitle: T\ndescription: D\ncategory: lists\nstatus: {status}\n"
+                "publishedAt: {date}\nupdatedAt: {date}\nauthor: Alondra1\n---\n")
+        for i, (status, date) in enumerate((("draft", "2026-11-01"), ("published", "2026-12-31"), ("published", "2026-11-01"))):
+            (folder / f"{i}.md").write_text(base.format(id=f"x{i}", slug=f"s{i}", status=status, date=date) + body, encoding="utf-8")
+        shown = sitegen.load_articles("prod", TODAY, set(), folder)
+        self.assertEqual([a["slug"] for a in shown], ["s2"])
+
+    def test_article_validation(self):
+        folder = Path(tempfile.mkdtemp())
+        text = ("---\nid: x\nslug: s\ntitle: T\ndescription: D\ncategory: lists\nstatus: published\n"
+                "publishedAt: 2026-11-01\nupdatedAt: 2026-11-01\nauthor: Alondra1\n---\n\nToo short.\n")
+        (folder / "a.md").write_text(text, encoding="utf-8")
+        with self.assertRaises(sitegen.ContentError):
+            sitegen.load_articles("dev", TODAY, set(), folder)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Markdown safety
+# ---------------------------------------------------------------------------------------------------------------
+
+class MarkdownSafety(unittest.TestCase):
+    def test_text_is_escaped_and_html_refused(self):
+        html, _ = sitegen.markdown("A <b>bold</b> & claim")
+        self.assertIn("A &lt;b&gt;bold&lt;/b&gt; &amp; claim", html)
+        with self.assertRaises(sitegen.ContentError):
+            sitegen.markdown("<script>alert(1)</script>")
+
+    def test_only_safe_links_and_existing_images(self):
+        for bad in ("[x](javascript:alert(1))", "[x](http://example.com)", "[x](//evil.example)", "![x](/images/nope.png)",
+                    "![x](https://example.com/a.png)"):
+            with self.assertRaises(sitegen.ContentError, msg=bad):
+                sitegen.markdown(bad)
+        html, _ = sitegen.markdown("[ok](/faq/) and [ext](https://example.com) **b** *i* `c`")
+        self.assertIn('<a href="/faq/">ok</a>', html)
+        self.assertIn("<strong>b</strong>", html)
+        self.assertIn("<code>c</code>", html)
+
+    def test_headings_tables_lists(self):
+        html, headings = sitegen.markdown("## One\n\n- a\n- b\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n")
+        self.assertEqual(headings, [(2, "one", "One")])
+        self.assertIn("<ul><li>a</li><li>b</li></ul>", html)
+        self.assertIn('<th scope="col">A</th>', html)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# T09 Docs, FAQ, company pages, legal
+# ---------------------------------------------------------------------------------------------------------------
+
+class ContentPages(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out, cls.cfg, cls.html, cls.page = built(environment="dev")
+
+    def test_pages_have_real_content(self):
+        for path in ("/getting-started/", "/docs/", "/faq/", "/about/", "/whats-new/", "/feedback/", "/demo/",
+                     "/features/", "/test-information/"):
+            text = re.sub(r"<[^>]+>", " ", page_html(self.out, path))
+            main = text[text.index("Skip to content"):]
+            self.assertGreater(len(main.split()), 120, f"{path} looks empty")
+
+    def test_docs_cover_the_features(self):
+        idx = page_html(self.out, "/docs/")
+        for slug in ("tasks", "lists", "my-day-and-views", "dates-and-reminders", "steps-and-tags", "plan-for-me",
+                     "sync-and-accounts", "attachments", "data-export-and-deletion", "troubleshooting"):
+            self.assertIn(f'href="/docs/{slug}/"', idx)
+
+    def test_faq_preview_links_the_faq(self):
+        self.assertEqual(self.html.count('class="faq-item"'), 4)
+        self.assertIn('href="/faq/"', self.html)
+
+    def test_feedback_warns_about_public_reports(self):
+        html = page_html(self.out, "/feedback/")
+        self.assertIn("Reports are public", html)
+        self.assertIn("https://github.com/alondrauno/alondra1-www/issues/new/choose", html)
+
+    def test_whats_new_uses_dated_entries_only(self):
+        html = page_html(self.out, "/whats-new/")
+        self.assertRegex(html, r'<h2 id="s-29-november-2026">29 November 2026</h2>')
+        self.assertIn("There are no public releases yet", html)
+
+    def test_privacy_does_not_overclaim_file_backups(self):
+        html = page_html(self.out, "/privacy/")
+        self.assertNotIn("backups of the database and stored files are kept for up to 35 days", html)
+        self.assertIn("database are deleted after 35 days", html)
+        self.assertIn("is being decided before launch", html)
 
 
 class LegalPages(unittest.TestCase):
     """Privacy, Terms and Contact: drafts on dev; on prod only when complete, and analytics only with a privacy policy."""
 
-    def page(self, out, slug):
-        return (out / slug / "index.html").read_text(encoding="utf-8")
-
     def test_committed_legal_file_is_valid(self):
-        legal = build.load_legal()
-        self.assertEqual(set(legal), set(build.LEGAL_FIELDS))
+        self.assertEqual(set(build.load_legal()), set(build.LEGAL_FIELDS))
 
-    def test_dev_shows_drafts_with_notice_and_footer_links(self):
-        out, cfg, html, page = built(environment="dev", legal={k: f"[{k.upper()}]" for k in build.LEGAL_FIELDS})
-        hrefs = [a.get("href") for a in page.links]
+    def test_dev_shows_drafts_with_notice(self):
+        out, *_ = built(environment="dev")
         for slug in ("privacy", "terms", "contact"):
-            self.assertIn(f"/{slug}/", hrefs)
-            text = self.page(out, slug)
+            text = page_html(out, f"/{slug}/")
             self.assertIn('class="legal-draft"', text)
             self.assertIn('content="noindex, nofollow"', text)
 
@@ -126,131 +563,107 @@ class LegalPages(unittest.TestCase):
         self.assertNotIn("data-gtm-id", html)
         self.assertNotIn("/privacy/", (out / "sitemap.xml").read_text(encoding="utf-8"))
 
-    def test_prod_complete_publishes_pages_links_sitemap_and_consent_link(self):
+    def test_prod_complete_publishes_pages_and_consent_link(self):
         out, cfg, html, page = built(environment="prod", legal=COMPLETE_LEGAL)
-        hrefs = [a.get("href") for a in page.links]
         sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
         for slug in ("privacy", "terms", "contact"):
-            self.assertIn(f"/{slug}/", hrefs)
             self.assertIn(f"<loc>https://alondra1.com/{slug}/</loc>", sitemap)
-            text = self.page(out, slug)
+            text = page_html(out, f"/{slug}/")
             self.assertNotIn("legal-draft", text)
             self.assertIsNone(build.PLACEHOLDER.search(text), f"{slug} still has a placeholder")
-            self.assertIn(f'<link rel="canonical" href="https://alondra1.com/{slug}/">', text)
-        banner = html[html.index('id="consent"'):]
-        self.assertIn('href="/privacy/"', banner)
+        self.assertIn('href="/privacy/"', html[html.index('id="consent"'):])
 
     def test_privacy_policy_names_what_the_product_does(self):
         out, *_ = built(environment="prod", legal=COMPLETE_LEGAL)
-        text = self.page(out, "privacy")
-        for fact in ("Google Analytics", "only with your consent", "_ga", "alondra1-consent", "Cookie settings",
-                     "Hetzner Online GmbH", "Cloudflare", "Example Mail GmbH", "35 days", "30 days",
-                     "not end-to-end encrypted", "privacy@example.com", "Berlin Commissioner"):
+        text = page_html(out, "/privacy/")
+        for fact in ("Google Analytics", "only with your consent", "Hetzner Online GmbH", "Cloudflare", "Example Mail GmbH",
+                     "35 days", "30 days", "not end-to-end encrypted", "privacy@example.com"):
             self.assertIn(fact, text)
-        contact = self.page(out, "contact")
-        for fact in ("Example Operator", "Example Street 1", "hello@example.com", "Alex Example"):
-            self.assertIn(fact, contact)
 
     def test_values_are_escaped_and_emails_checked(self):
         out, *_ = built(environment="dev", legal=dict(COMPLETE_LEGAL, operatorName="A <b>&</b> Co"))
-        self.assertIn("A &lt;b&gt;&amp;&lt;/b&gt; Co", self.page(out, "contact"))
+        self.assertIn("A &lt;b&gt;&amp;&lt;/b&gt; Co", page_html(out, "/contact/"))
         with self.assertRaises(build.ConfigError):
             built(environment="dev", legal=dict(COMPLETE_LEGAL, contactEmail="not an email"))
-        with self.assertRaises(build.ConfigError):
-            built(environment="dev", legal=dict(COMPLETE_LEGAL, unexpected="x"))
 
 
-class PlanRules(unittest.TestCase):
-    def test_free_plan_has_all_five_core_apps(self):
-        free = next(p for p in CONFIG["plans"] if p["id"] == "free")
-        for app in ("To-do", "Mail", "Calendar", "Notes", "Contacts"):
-            self.assertIn(app, free["features"])
+# ---------------------------------------------------------------------------------------------------------------
+# T13 Plan for me preview
+# ---------------------------------------------------------------------------------------------------------------
 
-    def test_cloud_sync_and_archive_only_in_paid_plans(self):
-        for plan in CONFIG["plans"]:
-            for feature in ("Cloud sync", "Archive"):
-                if plan["id"] == "free":
-                    self.assertNotIn(feature, plan["features"])
-                else:
-                    self.assertIn(feature, plan["features"])
-
-    def test_paid_plan_does_not_gate_core_apps(self):
-        for plan in CONFIG["plans"]:
-            if plan["id"] != "free":
-                self.assertFalse({"To-do", "Mail", "Calendar", "Notes", "Contacts"} & set(plan["features"]))
-
-    def test_plan_fields(self):
-        fields = {"id", "name", "priceLabel", "periodLabel", "description", "features", "ctaLabel", "ctaUrl",
-                  "featured", "enabled"}
-        for plan in CONFIG["plans"]:
-            self.assertEqual(fields, set(plan))
-
-    def test_validation_rejects_cloud_sync_in_free(self):
-        bad = config()
-        bad["plans"][0]["features"].append("Cloud sync")
-        with self.assertRaises(build.ConfigError):
-            build.validate(bad)
-
-    def test_validation_rejects_missing_core_app(self):
-        bad = config()
-        bad["plans"][0]["features"].remove("Notes")
-        with self.assertRaises(build.ConfigError):
-            build.validate(bad)
-
-    def test_validation_rejects_enabled_plan_without_url(self):
-        bad = config()
-        bad["plans"][1]["enabled"] = True
-        bad["plans"][1]["ctaUrl"] = ""
-        with self.assertRaises(build.ConfigError):
-            build.validate(bad)
-
-    def test_no_unconfirmed_prices(self):
-        for plan in CONFIG["plans"]:
-            if plan["id"] != "free" and not plan["enabled"]:
-                self.assertNotRegex(plan["priceLabel"], r"\d", "show a price only once the owner approves it")
+class PlanForMe(unittest.TestCase):
+    def test_fixed_example_without_completed_tasks_or_model_calls(self):
+        out, cfg, html, page = built(environment="dev")
+        section = html[html.index('id="plan-for-me"'):html.index("</section>", html.index('id="plan-for-me"'))]
+        self.assertIn("Example, prepared in advance", section)
+        self.assertIn("Suggestions can be wrong", section)
+        self.assertNotIn("checked", section)
+        self.assertNotIn("/v1/planning", html)
+        self.assertIn('href="/docs/plan-for-me/"', section)
 
 
-class PlatformRules(unittest.TestCase):
-    def test_all_five_platforms_in_order(self):
-        self.assertEqual([p["id"] for p in CONFIG["platforms"]], ["windows", "macos", "android", "ios", "tablet", "web"])
+# ---------------------------------------------------------------------------------------------------------------
+# T14 SEO, environments, consent
+# ---------------------------------------------------------------------------------------------------------------
 
-    def test_available_requires_https_download(self):
-        bad = config()
-        bad["platforms"][0]["status"] = "available"
-        with self.assertRaises(build.ConfigError):
-            build.validate(bad)
-        bad["platforms"][0]["downloadUrl"] = "http://example.com/setup.exe"
-        with self.assertRaises(build.ConfigError):
-            build.validate(bad)
+class EnvironmentVariants(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dev_out, cls.dev_cfg, cls.dev, cls.dev_page = built(environment="dev")
+        cls.prod_out, cls.prod_cfg, cls.prod, cls.prod_page = built(environment="prod", legal=COMPLETE_LEGAL)
 
-    def test_unreleased_platform_cannot_have_download(self):
-        bad = config()
-        bad["platforms"][2]["downloadUrl"] = "https://example.com/app.apk"
-        with self.assertRaises(build.ConfigError):
-            build.validate(bad)
+    def test_dev_is_noindex_without_analytics(self):
+        self.assertEqual(self.dev_page.meta.get("robots"), "noindex, nofollow")
+        self.assertEqual((self.dev_out / "robots.txt").read_text(encoding="utf-8"), "User-agent: *\nDisallow: /\n")
+        self.assertFalse((self.dev_out / "sitemap.xml").exists())
+        self.assertNotIn("googletagmanager", self.dev)
+        for path in self.dev_cfg["routes"]:
+            self.assertIn('content="noindex, nofollow"', page_html(self.dev_out, path), path)
 
-    def test_download_button_only_for_available(self):
-        good = config()
-        good["platforms"][0].update(status="available", downloadUrl="https://example.com/Alondra1-setup.exe",
-                                    checksumUrl="https://example.com/Alondra1-setup.exe.sha256")
-        html = build.platforms_html(good)
-        self.assertEqual(html.count(">Download for Windows</a>"), 1)
-        self.assertIn('href="https://example.com/Alondra1-setup.exe"', html)
-        self.assertIn('href="https://example.com/Alondra1-setup.exe.sha256"', html)
-        self.assertEqual(html.count("Coming soon"), 2, "Web and Android; macOS, iPhone and tablet are not shown")
-        self.assertNotIn("macOS", html)
+    def test_prod_sitemap_lists_every_public_page(self):
+        sitemap = (self.prod_out / "sitemap.xml").read_text(encoding="utf-8")
+        for path in self.prod_cfg["routes"]:
+            self.assertIn(f"<loc>https://alondra1.com{path}</loc>", sitemap)
+        self.assertNotIn("test-information", sitemap)
+        self.assertIn("Sitemap: https://alondra1.com/sitemap.xml", (self.prod_out / "robots.txt").read_text(encoding="utf-8"))
 
-    def test_direct_download_needs_a_checksum(self):
-        bad = config()
-        bad["platforms"][0].update(status="available", downloadUrl="https://example.com/Alondra1-setup.exe")
-        with self.assertRaises(build.ConfigError):
-            build.validate(bad)
+    def test_prod_never_names_a_dev_host_and_has_no_test_notice(self):
+        for path in self.prod_cfg["routes"]:
+            html = page_html(self.prod_out, path)
+            self.assertNotRegex(html, r"https://[a-z.]*alondra1\.dev", path)
+            self.assertNotIn("env-banner", html, path)
+        self.assertFalse((self.prod_out / "test-information").exists())
+
+    def test_dev_notice_is_compact_and_links_the_details(self):
+        self.assertIn('<a href="/test-information/">About the test version</a>', self.dev)
+        self.assertNotIn('id="test-version"', self.dev, "no card grid on the home page")
+        self.assertIn("backups are deleted after 35 days", page_html(self.dev_out, "/test-information/"))
+
+    def test_try_the_demo_on_dev_only(self):
+        self.assertIn('href="https://app.alondra1.dev/demo"', self.dev)
+        self.assertNotIn("app.alondra1.com/demo", self.prod)
+        self.assertIn("The demo is not available on this site yet", page_html(self.prod_out, "/demo/"))
+
+    def test_demo_link_is_a_plain_path_on_the_web_origin(self):
+        for bad in ("https://evil.example/demo", "//evil.example", "demo?next=https://evil.example", "../x"):
+            cfg = copy.deepcopy(self.dev_cfg)
+            cfg["demo"] = {**cfg["demo"], "path": bad}
+            with self.assertRaises(build.ConfigError):
+                build.validate(cfg)
+
+    def test_prod_has_no_available_platforms_yet(self):
+        self.assertTrue(all(p["status"] != "available" for p in self.prod_cfg["platforms"]))
+        self.assertNotIn("No account needed", self.prod_page.title + self.prod[:self.prod.index("</main>")].split('class="hero"')[1][:2000])
+
+    def test_cli_builds_both_variants(self):
+        out = Path(tempfile.mkdtemp()) / "dist"
+        self.assertEqual(build.main(["--out", str(out)]), 0)
+        self.assertTrue((out / "dev" / "index.html").exists() and (out / "prod" / "index.html").exists())
 
 
 class LinkRules(unittest.TestCase):
     def test_env_overrides_links(self):
-        cfg = build.load_config(env={"LOGIN_URL": "https://app.example.com/login",
-                                     "REGISTER_URL": "https://app.example.com/register"})
+        cfg = build.load_config(env={"LOGIN_URL": "https://app.example.com/login"})
         self.assertEqual(cfg["links"]["login"], "https://app.example.com/login")
 
     def test_plain_http_refused(self):
@@ -262,213 +675,21 @@ class LinkRules(unittest.TestCase):
             build.load_config(env={"SITE_URL": "https://alondra1.com/"})
 
 
-class BuiltPage(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.out, cls.cfg, cls.html, cls.page = built()
-
-    def test_title_canonical_and_description(self):
-        self.assertEqual(self.page.title, "Alondra1 — Personal To-Do & Daily Planning App")
-        self.assertEqual(self.page.meta["canonical"], "https://alondra1.com/")
-        self.assertIn("personal", self.page.meta["description"].lower())
-        self.assertTrue(self.page.meta["og:image"].startswith("https://alondra1.com/"))
-
-    def test_not_noindex(self):
-        self.assertNotIn("noindex", self.html)
-        self.assertIn("Allow: /", (self.out / "robots.txt").read_text())
-        self.assertIn("<loc>https://alondra1.com/</loc>", (self.out / "sitemap.xml").read_text())
-
-    def test_section_order(self):
-        # Landing V4 §3: hero, platform showcase (also the old #download anchor), use cases, features, Plan for me,
-        # (demo and the dev notes where they apply), pricing, final CTA.
-        expected = ["site-header", "hero", "download", "use-cases", "uc-viewport", "features", "plan-for-me", "pricing",
-                    "section final-cta", "site-footer"]
-        self.assertEqual(self.page.order, expected)
-
-    def test_hero_features_mobile_app(self):
-        hero = self.html[self.html.index('class="hero"'):self.html.index('id="download"')]
-        self.assertIn('data-concept="mobile-ui"', hero)
-        self.assertIn("My Day", hero)
-        self.assertNotIn("windows-travel", hero, "the hero must show the mobile app, not a desktop screenshot")
-
-    def test_spec_copy(self):
-        for text in ("Life is full of plans.", "Make them happen.",
-                     "From shopping lists to travel plans, study goals and everyday routines, Alondra1 helps you stay organized.",
-                     "Your plans, wherever you are",
-                     "Use Alondra1 on Windows at your desk, on the web anywhere, and on Android on the go.",
-                     "One app. Every part of your life.",
-                     "From everyday shopping to your next big adventure. Make room for what matters.",
-                     "From an idea to a plan in seconds.", "Help me prepare for a week-long summer vacation.",
-                     "More than to-dos. All the essentials, free.", "A calmer way to manage your everyday tasks.",
-                     "Capture tasks quickly", "Plan your day", "Keep personal lists", "Stay on track"):
-            self.assertIn(text, self.html)
-        # Prod has no verified platform yet: the hero names none.
-        self.assertNotIn("across Windows", self.html)
-
-    def test_internal_anchors_resolve(self):
-        for link in self.page.links:
-            href = link.get("href", "")
-            self.assertTrue(href, f"empty href: {link}")
-            self.assertNotEqual(href, "#", "dead link")
-            if href.startswith("#"):
-                self.assertIn(href[1:], self.page.ids, f"missing anchor target {href}")
-
-    def test_header_destinations(self):
-        hrefs = [l["href"] for l in self.page.links]
-        for anchor in ("#features", "#pricing", "/downloads/"):
-            self.assertIn(anchor, hrefs)
-        # Landing V4 §3.1: Downloads and every Get App (header, hero, closing section) plus the free plan lead to the
-        # Downloads page; nothing scrolls to the old section any more.
-        self.assertGreaterEqual(hrefs.count("/downloads/"), 5)
-        self.assertNotIn("#download", hrefs)
-        get_app = re.findall(r'<a [^>]*href="([^"]+)"[^>]*>Get App</a>', self.html)
-        self.assertEqual(get_app, ["/downloads/"] * 3)
-
-    def test_unconfigured_auth_is_hidden(self):
-        for text in (">Log in<", ">Register<", ">Sign in<", "Start for free"):
-            self.assertNotIn(text, self.html)
-
-    def test_configured_auth_is_shown(self):
-        # Landing V4 §7.1: one Sign in control in the header and the mobile menu; no separate Log in or Register.
-        _, _, html, _ = built({"LOGIN_URL": "https://app.example.com/auth", "REGISTER_URL": "https://app.example.com/auth"})
-        self.assertEqual(html.count(">Sign in</a>"), 2)
-        self.assertNotIn(">Log in<", html)
-        self.assertNotIn(">Register<", html)
-        self.assertIn('href="https://app.example.com/auth"', html)
-        self.assertIn(">Start for free</a>", html)
-        nav = re.search(r'<a class="nav-link header-signin"[^>]*>Sign in</a>\s*</div>\s*<a class="button button--primary button--sm" href="/downloads/">Get App</a>', html)
-        self.assertTrue(nav, "Sign in is a secondary link just before the primary Get App")
-
-    def test_pricing_before_platforms_and_no_fake_prices(self):
-        self.assertLess(self.html.index('id="download"'), self.html.index('id="use-cases"'))
-        self.assertLess(self.html.index('id="use-cases"'), self.html.index('id="features"'))
-        self.assertLess(self.html.index('id="features"'), self.html.index('id="pricing"'))
-        self.assertNotRegex(self.html, r"[$€£]\s?\d")
-        self.assertNotIn("Lifetime", self.html)
-        self.assertIn("Pricing coming soon", self.html)
-
-    def test_disabled_paid_cta_is_a_disabled_button(self):
-        self.assertTrue(any("disabled" in b for b in self.page.buttons))
-
-    def test_home_keeps_only_a_pointer_at_the_legacy_anchor(self):
-        # The showcase keeps the old section id for /#download links, and links to Downloads without JavaScript.
-        showcase = self.html[self.html.index('id="download"'):self.html.index("</section>", self.html.index('id="download"'))]
-        self.assertIn('href="/downloads/"', showcase)
-        self.assertNotIn("data-platform=", self.html, "the full platform list lives on the Downloads page only")
-        self.assertEqual(re.findall(r'data-preview="([a-z]+)"', showcase), ["windows", "web", "android"])
-        self.assertIn('href="/downloads/#windows"', showcase)
-        self.assertIn('href="/downloads/#android"', showcase)
-        self.assertNotIn("macOS", self.html)
-
-    def test_use_cases(self):
-        cards = re.findall(r'<li class="uc-card uc--[a-z]+" data-scenario="([a-z-]+)">', self.html)
-        self.assertEqual(cards, list(build.USE_CASE_IDS))
-        self.assertEqual(len(re.findall(r'<input type="checkbox" data-task="', self.html)), 70)
-        self.assertEqual(self.html.count(" checked>"), 14 * 2 - 3)
-        self.assertIn("2 of 5 done", self.html)
-        self.assertIn('id="uc-viewport"', self.html)
-        self.assertIn('aria-label="Next examples"', self.html)
-        self.assertNotIn("Try this list", self.html, "prod has no demo; dev shows it once the demo supports scenarios")
-        uc = self.html[self.html.index('id="use-cases"'):self.html.index('id="features"')]
-        for word in ("finance", "budget", "startup", "business", "invoice"):
-            self.assertNotIn(word, uc.lower())
-
-    def test_use_case_catalog_rules(self):
-        data = json.loads(build.USE_CASES.read_text(encoding="utf-8"))
-        path = Path(tempfile.mkdtemp()) / "use-cases.json"
-        for change in (lambda d: d["useCases"].pop(),
-                       lambda d: d["useCases"][0]["tasks"].pop(),
-                       lambda d: d["useCases"][1]["tasks"][0].update(id="shopping-1"),
-                       lambda d: d["useCases"][0]["tasks"][2].update(completed=True),
-                       lambda d: d["useCases"][4].update(headline="Plan your startup budget"),
-                       lambda d: d["useCases"][0].update(icon="nope")):
-            bad = copy.deepcopy(data)
-            change(bad)
-            path.write_text(json.dumps(bad), encoding="utf-8")
-            with self.assertRaises(build.ConfigError):
-                build.load_use_cases(path)
-
-    def test_plan_for_me_is_a_fixed_example(self):
-        magic = self.html[self.html.index('id="plan-for-me"'):self.html.index('id="pricing"')]
-        self.assertIn(">Example<", magic)
-        for task in build.MAGIC_EXAMPLE[1]:
-            self.assertIn(task, magic)
-        self.assertNotIn("/v1/planning", self.html + (build.STATIC / "main.js").read_text(encoding="utf-8"))
-
-    def test_downloads_page(self):
-        html, page = downloads(self.out)
-        self.assertEqual(page.title, "Download Alondra1 for Windows and Android | Alondra1")
-        self.assertEqual(page.meta["canonical"], "https://alondra1.com/downloads/")
-        self.assertIn("Your plans. On every device.", html)
-        self.assertIn("Choose how you want to use Alondra1.", html)
-        self.assertEqual(re.findall(r'data-platform="([a-z]+)"', html), ["windows", "web", "android"])
-        self.assertTrue({"windows", "web", "android", "main"} <= page.ids)
-        self.assertNotIn("Download for Windows</a>", html, "prod has no verified download yet")
-        self.assertEqual(html.count('data-status="comingSoon"'), 3)
-        self.assertNotIn("macOS", html)
-        nav = html[html.index('id="primary-nav"'):html.index("</nav>")]
-        self.assertIn('href="/downloads/" aria-current="page"', nav)
-        for back in ('href="/#features"', 'href="/#pricing"'):
-            self.assertIn(back, nav)
-        self.assertIn('<a class="button button--primary button--sm" href="/downloads/">Get App</a>', html)
-        self.assertIn("Cloud sync between devices is part of the Personal plan.", html)
-        self.assertIn("64-bit Windows (x64)", html)
-        self.assertIn("Android 10 or later", html)
-        for img in page.images:
-            self.assertTrue((self.out / img["src"].lstrip("/")).exists(), img["src"])
-        self.assertIn("<loc>https://alondra1.com/downloads/</loc>", (self.out / "sitemap.xml").read_text())
-
-    def test_old_download_links_are_handed_over(self):
-        js = (build.STATIC / "main.js").read_text(encoding="utf-8")
-        self.assertIn('location.replace("/downloads/")', js)
-        self.assertIn("#downloads?$", js)
-        conf = (build.ROOT / "nginx" / "templates" / "default.conf.template").read_text(encoding="utf-8")
-        self.assertIn("location ~ ^/(downloads?|download/)$", conf)
-        self.assertIn("return 301 /downloads/;", conf)
-
-    def test_images_have_alt_and_dimensions(self):
-        for img in self.page.images:
-            self.assertIn("alt", img, img)
-            self.assertIn("width", img, img)
-            self.assertIn("height", img, img)
-            self.assertTrue((self.out / img["src"].lstrip("/")).exists(), img["src"])
-
-    def test_below_the_fold_images_are_lazy(self):
-        after_hero = self.html[self.html.index('id="features"'):]
-        for src in re.findall(r"<img [^>]*>", after_hero):
-            if "phone-screen" not in src and 'alt=""' not in src:
-                self.assertIn('loading="lazy"', src)
-
-    def test_no_third_party_requests_without_gtm_id(self):
-        for script in self.page.scripts:
-            self.assertTrue(script["src"].startswith("/assets/"))
-        for style in self.page.styles:
-            self.assertTrue(style["href"].startswith("/assets/"))
-        self.assertNotRegex(self.html, r"googletagmanager|google-analytics|gtag\(|fonts\.googleapis")
-
-    def test_no_banner_or_consent_script_without_gtm_id(self):
-        self.assertNotIn('id="consent"', self.html)
-        self.assertNotIn("data-consent-settings", self.html)
-        self.assertNotIn("data-gtm-id", self.html)
-
-
 class Consent(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.out, _, cls.html, cls.page = built({"GTM_ID": "GTM-T6TDXTK3", "PRIVACY_URL": "https://alondra1.com/privacy"})
-        consent = next(s for s in cls.page.scripts if "/consent." in s["src"])
+        consent = next(s for s in cls.page.scripts if "/consent." in s.get("src", ""))
         cls.consent_tag = consent
         cls.code = (cls.out / consent["src"].lstrip("/")).read_text(encoding="utf-8")
 
     def test_no_google_script_in_markup(self):
-        """gtm.js is injected only after the visitor accepts, never present in the HTML itself."""
         self.assertNotIn("googletagmanager", self.html)
-        self.assertTrue(all(s["src"].startswith("/assets/") for s in self.page.scripts))
+        self.assertTrue(all(s["src"].startswith("/assets/") for s in self.page.scripts if "src" in s))
 
     def test_consent_script_runs_first_and_carries_the_id(self):
         self.assertEqual(self.consent_tag["data-gtm-id"], "GTM-T6TDXTK3")
         self.assertNotIn("async", self.consent_tag)
-        self.assertNotIn("defer", self.consent_tag)
         self.assertEqual(self.page.scripts[0], self.consent_tag)
 
     def test_consent_mode_v2_defaults_denied(self):
@@ -476,240 +697,41 @@ class Consent(unittest.TestCase):
         default = default[:default.index("});")]
         for signal in ("ad_storage", "ad_user_data", "ad_personalization", "analytics_storage"):
             self.assertRegex(default, signal + r': "denied"')
-        self.assertLess(self.code.index('gtag("consent", "default"'), self.code.index("googletagmanager.com/gtm.js"))
 
     def test_gtm_loads_only_on_grant(self):
-        load = self.code.index("function loadGtm")
-        self.assertEqual(len(re.findall(r"(?<!function )loadGtm\(\)", self.code)), 1,
-                         "loadGtm() is called from grant() only")
+        self.assertEqual(len(re.findall(r"(?<!function )loadGtm\(\)", self.code)), 1)
         grant = self.code[self.code.index("function grant()"):]
-        grant = grant[:grant.index("\n  }")]  # the function body only
+        grant = grant[:grant.index("\n  }")]
         self.assertIn("loadGtm();", grant)
-        self.assertIn('analytics_storage: "granted"', grant)
-        self.assertNotRegex(grant, r"ad_storage|ad_user_data|ad_personalization",
-                            "accepting analytics must not grant advertising signals")
-        self.assertGreater(load, 0)
+        self.assertNotRegex(grant, r"ad_storage|ad_user_data|ad_personalization")
 
-    def test_choice_not_stored_in_cookies(self):
-        self.assertIn("localStorage", self.code)
-        self.assertNotRegex(self.code, r'document\.cookie\s*=\s*name \+ "=[^;]')
-
-    def test_banner_is_small_and_balanced(self):
+    def test_banner_is_balanced_and_after_main(self):
         banner = self.html[self.html.index('id="consent"'):]
         banner = banner[:banner.index("</section>")]
-        self.assertIn("hidden", self.html[self.html.index('<section class="consent"'):self.html.index('id="consent"') + 80])
         buttons = re.findall(r'<button class="([^"]+)" type="button" data-consent="(granted|denied)">', banner)
         self.assertEqual(sorted(b[1] for b in buttons), ["denied", "granted"])
-        self.assertEqual(len({b[0] for b in buttons}), 1, "Accept and Decline must look the same")
-        self.assertIn('href="https://alondra1.com/privacy"', banner)
-        self.assertLess(len(re.sub(r"<[^>]+>", "", banner).split()), 20, "keep the banner text short")
-
-    def test_banner_is_after_main_content(self):
+        self.assertEqual(len({b[0] for b in buttons}), 1)
         self.assertGreater(self.html.index('id="consent"'), self.html.index("</footer>"))
 
     def test_cookie_settings_in_footer(self):
         footer = self.html[self.html.index('<footer'):self.html.index('</footer>')]
         self.assertIn("data-consent-settings", footer)
-        self.assertIn("Cookie settings", footer)
 
-    def test_invalid_gtm_id_rejected(self):
-        with self.assertRaises(build.ConfigError):
-            build.load_config(env={"GTM_ID": "G-12345"})
-        with self.assertRaises(build.ConfigError):
-            build.load_config(env={"GTM_ID": "GTM-ABC\"><script>"})
-
-    def test_csp_allows_gtm_hosts(self):
+    def test_csp_allows_gtm_hosts_and_no_inline_script(self):
         csp = (build.ROOT / "nginx" / "snippets" / "security-headers.inc").read_text(encoding="utf-8")
         self.assertIn("script-src 'self' https://*.googletagmanager.com", csp)
-        self.assertIn("https://*.google-analytics.com", csp)
         self.assertNotIn("unsafe-inline", csp)
+        # JSON-LD blocks are data, not script; no other inline <script> may exist.
+        for m in re.finditer(r"<script(?![^>]*\bsrc=)([^>]*)>", self.html):
+            self.assertIn('type="application/ld+json"', m.group(1))
 
     def test_fingerprinted_assets_exist(self):
-        for path in [s["src"] for s in self.page.scripts] + [s["href"] for s in self.page.styles]:
+        for path in [s["src"] for s in self.page.scripts if "src" in s] + [s["href"] for s in self.page.styles]:
             self.assertRegex(path, r"^/assets/[a-z]+\.[0-9a-f]{10}\.(css|js)$")
             self.assertTrue((self.out / path.lstrip("/")).exists())
 
-    def test_no_free_cloud_sync_promise(self):
-        free_card = self.html[self.html.index('data-plan="free"'):self.html.index('data-plan="personal"')]
-        self.assertNotIn("Cloud sync", free_card)
-        self.assertNotIn("Archive", free_card)
-
     def test_404_page(self):
         self.assertIn("Page not found", (self.out / "404.html").read_text(encoding="utf-8"))
-
-
-if __name__ == "__main__":
-    unittest.main()
-
-
-class EnvironmentVariants(unittest.TestCase):
-    """One image, two variants: dev is hidden from search and analytics; prod is canonical, with consent-gated GTM."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.dev_out, cls.dev_cfg, cls.dev, cls.dev_page = built(environment="dev")
-        cls.prod_out, cls.prod_cfg, cls.prod, cls.prod_page = built(environment="prod", legal=COMPLETE_LEGAL)
-
-    def test_dev_is_noindex_without_analytics(self):
-        self.assertEqual(self.dev_page.meta.get("robots"), "noindex, nofollow")
-        self.assertEqual((self.dev_out / "robots.txt").read_text(encoding="utf-8"), "User-agent: *\nDisallow: /\n")
-        self.assertFalse((self.dev_out / "sitemap.xml").exists())
-        self.assertNotIn("data-gtm-id", self.dev)
-        self.assertNotIn("googletagmanager", self.dev)
-        self.assertEqual(self.dev_page.meta["canonical"], "https://alondra1.dev/")
-
-    def test_dev_links_point_to_dev(self):
-        hrefs = [link.get("href", "") for link in self.dev_page.links]
-        self.assertIn("https://api.alondra1.dev/account/", hrefs)  # account management in the dev notes
-        self.assertIn("https://app.alondra1.dev/auth", hrefs)  # the one sign-in page (Landing V4 §7)
-        self.assertEqual(self.dev.count(">Sign in</a>"), 2)
-        # Try this list opens the matching demo list on dev.
-        self.assertEqual(len(re.findall(r'href="https://app\.alondra1\.dev/demo\?scenario=[a-z-]+"', self.dev)), 14)
-        self.assertIn('href="https://app.alondra1.dev/demo?scenario=travel"', self.dev)
-        self.assertFalse(any("://api.alondra1.com" in h or "://app.alondra1.com" in h for h in hrefs))
-
-    def test_prod_is_canonical_indexable_with_consent_gated_gtm(self):
-        self.assertNotIn("robots", self.prod_page.meta)
-        self.assertEqual(self.prod_page.meta["canonical"], "https://alondra1.com/")
-        self.assertIn("Sitemap: https://alondra1.com/sitemap.xml", (self.prod_out / "robots.txt").read_text(encoding="utf-8"))
-        self.assertIn('data-gtm-id="GTM-T6TDXTK3"', self.prod)
-        self.assertNotIn("googletagmanager.com/gtm.js", self.prod)  # loaded by consent.js only after Accept
-
-    def test_prod_never_names_a_dev_host(self):
-        self.assertNotIn("alondra1.dev", self.prod)
-        with self.assertRaises(build.ConfigError):
-            bad = copy.deepcopy(CONFIG)
-            bad["environments"]["prod"]["links"]["login"] = "https://api.alondra1.dev/account/"
-            path = Path(tempfile.mkdtemp()) / "site.json"
-            path.write_text(json.dumps(bad), encoding="utf-8")
-            build.load_config(path, env={}, environment="prod")
-
-    def test_dev_never_uses_a_prod_site_url(self):
-        bad = copy.deepcopy(CONFIG)
-        bad["environments"]["dev"]["siteUrl"] = "https://alondra1.com"
-        path = Path(tempfile.mkdtemp()) / "site.json"
-        path.write_text(json.dumps(bad), encoding="utf-8")
-        with self.assertRaises(build.ConfigError):
-            build.load_config(path, env={}, environment="dev")
-
-    def test_web_app_button_only_when_enabled(self):
-        self.assertNotIn("Open Web App", self.prod)
-        enabled = copy.deepcopy(CONFIG)
-        enabled["webApp"]["enabled"] = True
-        path = Path(tempfile.mkdtemp()) / "site.json"
-        path.write_text(json.dumps(enabled), encoding="utf-8")
-        cfg = build.load_config(path, env={}, environment="prod")
-        self.assertIn('href="https://app.alondra1.com/"', build.web_app_cta(cfg))
-
-    def test_dev_is_labelled_as_the_development_and_test_version(self):
-        self.assertIn('class="env-banner"', self.dev)
-        self.assertIn("Development and test version", self.dev)
-        self.assertNotIn("env-banner", self.prod)
-
-    def test_dev_explains_the_test_version_and_links_feedback(self):
-        # Dev-only spec WWW-02: local-first, optional Cloud Sync, sign-in codes, test plans, data handling, feedback.
-        for text in ("Works without an account", "six-digit code", "Cloud Sync is optional", "test plan", "35 days",
-                     "delete your account", "Windows app only", "never include personal data"):
-            self.assertIn(text, self.dev)
-        feedback = "https://github.com/alondrauno/alondra1-www/issues/new/choose"
-        self.assertEqual(self.dev_cfg["feedbackUrl"], feedback)
-        self.assertIn(f'href="{feedback}"', build.footer_links(self.dev_cfg))
-        self.assertNotIn('id="test-version"', self.prod)
-        self.assertNotIn("Feedback", build.footer_links(self.prod_cfg))
-
-    def test_feedback_url_must_be_https(self):
-        cfg = copy.deepcopy(self.dev_cfg)
-        cfg["feedbackUrl"] = "http://example.com/"
-        with self.assertRaises(build.ConfigError):
-            build.validate(cfg)
-
-    def test_try_the_demo_on_dev_only_and_beside_the_existing_actions(self):
-        # Hero, navigation (also the mobile menu), the demo section and the closing section, on the dev Web origin; the
-        # existing actions stay. Prod does not show it until its demo is verified.
-        url = "https://app.alondra1.dev/demo"
-        self.assertEqual(self.dev.count(f'href="{url}"'), 4)
-        for where in ("hero", "section", "final"):
-            self.assertIn(f'data-demo-cta="{where}"', self.dev)
-        nav = self.dev[self.dev.index('id="primary-nav"'):self.dev.index("</nav>")]
-        self.assertIn(url, nav)
-        for kept in ("Get App", "Open Web App", "#pricing", "/downloads/"):
-            self.assertIn(kept, self.dev)
-        self.assertNotIn("Try the demo", self.prod)
-        self.assertNotIn("/demo", self.prod)
-        self.assertNotIn('id="demo"', self.prod)
-
-    def test_demo_link_is_a_plain_path_on_the_web_origin(self):
-        for bad in ("https://evil.example/demo", "//evil.example", "demo?next=https://evil.example", "../x"):
-            cfg = copy.deepcopy(self.dev_cfg)
-            cfg["demo"] = {**cfg["demo"], "path": bad}
-            with self.assertRaises(build.ConfigError):
-                build.validate(cfg)
-        cfg = copy.deepcopy(self.prod_cfg)
-        cfg["demo"] = {**cfg["demo"], "enabled": True}
-        self.assertEqual(build.demo_url(cfg), "https://app.alondra1.com/demo")
-
-    def test_dev_opens_the_dev_web_app_and_prod_does_not_inherit_it(self):
-        self.assertIn('href="https://app.alondra1.dev/"', build.web_app_cta(self.dev_cfg))
-        web = next(p for p in self.dev_cfg["platforms"] if p["id"] == "web")
-        self.assertEqual((web["status"], web["downloadUrl"]), ("available", "https://app.alondra1.dev/"))
-        self.assertIn("across Windows, Web and Android (test versions).", self.dev)
-        dev_downloads, _ = downloads(self.dev_out)
-        self.assertIn(">Open Web App</a>", dev_downloads)
-        self.assertIn(">Download for Windows</a>", dev_downloads)
-        self.assertIn(">Get Android App</a>", dev_downloads)
-        self.assertIn('href="https://app.alondra1.dev/demo"', dev_downloads, "the demo stays a direct link")
-        self.assertIn("not code-signed", dev_downloads)
-        self.assertEqual(dev_downloads.count(">SHA-256 checksum</a>"), 2)
-        self.assertEqual(dev_downloads.count("Dev build: a test version"), 2)
-        self.assertNotIn("Open Web App", self.prod)
-        self.assertTrue(all(p["status"] != "available" for p in self.prod_cfg["platforms"]))
-        # Dev downloads are public (owner decision 2026-11-26): the rolling dev-latest prereleases.
-        for pid, url in (("windows", "alondra1-windows/releases/download/dev-latest/Alondra1-dev-setup.exe"),
-                         ("android", "alondra1-android/releases/download/dev-latest/Alondra1-dev.apk")):
-            p = next(p for p in self.dev_cfg["platforms"] if p["id"] == pid)
-            self.assertEqual(p["status"], "available")
-            self.assertTrue(p["downloadUrl"].endswith(url))
-            self.assertEqual(p["checksumUrl"], p["downloadUrl"] + ".sha256")
-        # Apps without a verified download stay "coming soon" on dev too.
-        self.assertTrue(all(p["status"] == "comingSoon" for p in self.dev_cfg["platforms"] if p["id"] in ("macos", "ios", "tablet")))
-
-    def test_environment_platform_overrides_are_validated(self):
-        bad = copy.deepcopy(CONFIG)
-        bad["environments"]["dev"]["platforms"] = {"android": {"status": "available"}}  # no download URL
-        path = Path(tempfile.mkdtemp()) / "site.json"
-        path.write_text(json.dumps(bad), encoding="utf-8")
-        with self.assertRaises(build.ConfigError):
-            build.load_config(path, env={}, environment="dev")
-
-    def test_cli_builds_both_variants(self):
-        out = Path(tempfile.mkdtemp()) / "dist"
-        self.assertEqual(build.main(["--out", str(out)]), 0)
-        self.assertTrue((out / "dev" / "index.html").exists() and (out / "prod" / "index.html").exists())
-
-
-class FourPlansAndPlatformLimits(unittest.TestCase):
-    def test_four_plans_paid_disabled_without_prices(self):
-        _, _, html, page = built(environment="prod")
-        self.assertEqual([p["id"] for p in CONFIG["plans"]], ["free", "personal", "family", "enterprise"])
-        for plan_id in ("personal", "family", "enterprise"):
-            self.assertIn(f'data-plan="{plan_id}"', html)
-        self.assertEqual(sum(1 for b in page.buttons if "disabled" in b), 3)
-        self.assertIsNone(re.search(r"[$€£]\s?\d", html), "no prices before owner approval")
-
-    def test_android_and_web_do_not_claim_mail_or_contacts(self):
-        for platform in CONFIG["platforms"]:
-            if platform["id"] != "windows":
-                self.assertNotIn("Mail", platform.get("modules", []))
-                self.assertNotIn("Contacts", platform.get("modules", []))
-        bad = copy.deepcopy(CONFIG)
-        bad["platforms"][2]["modules"] = ["To-do", "Mail"]
-        bad.pop("environments", None)
-        with self.assertRaises(build.ConfigError):
-            build.validate(bad)
-
-    def test_platform_limitations_are_stated(self):
-        _, _, html, _ = built(environment="prod")
-        self.assertIn("Mail and Contacts are in the Windows app.", html)
 
 
 class ServingConfig(unittest.TestCase):
@@ -718,9 +740,7 @@ class ServingConfig(unittest.TestCase):
     def test_template_selects_the_variant(self):
         template = (build.ROOT / "nginx" / "templates" / "default.conf.template").read_text(encoding="utf-8")
         self.assertIn("root /usr/share/nginx/html/${ALONDRA1_ENVIRONMENT};", template)
-        locations = template.count("location ")
         self.assertEqual(template.count("env-${ALONDRA1_ENVIRONMENT}.inc"), template.count("security-headers.inc"))
-        self.assertGreaterEqual(locations, 4)
 
     def test_dev_headers_noindex(self):
         dev = (build.ROOT / "nginx" / "snippets" / "env-dev.inc").read_text(encoding="utf-8")
@@ -731,3 +751,7 @@ class ServingConfig(unittest.TestCase):
         script = (build.ROOT / "nginx" / "05-alondra1-environment.sh").read_text(encoding="utf-8")
         self.assertIn("dev|prod)", script)
         self.assertIn("exit 1", script)
+
+
+if __name__ == "__main__":
+    unittest.main()

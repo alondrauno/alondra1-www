@@ -36,6 +36,24 @@
       "captured": "2026-11-29",
       "fixture": "Landing travel example: Summer vacation, five tasks, the first two done (open view)",
       "viewport": "390x844 dp at 3x (1170x2532 px), resized to 780 and 390 px wide"
+    },
+    "web": {
+      "files": {
+        "720": "web-myday-720.png",
+        "1440": "web-myday-1440.png"
+      },
+      "webp": {
+        "720": "web-myday-720.webp",
+        "1440": "web-myday-1440.webp"
+      },
+      "width": 1440,
+      "height": 900,
+      "alt": "The Alondra1 Web app showing My Day with five tasks and the sample lists in the sidebar",
+      "app": "alondra1-web",
+      "build": "1916192 (Dev, app.alondra1.dev, before the Windows-parity UI part 1)",
+      "captured": "2026-11-29",
+      "fixture": "Public demo sample data (backend demo fixture 2), light theme",
+      "viewport": "1440x900 CSS px, Playwright Chromium, resized to 720 px for the small file"
     }
   }
 }

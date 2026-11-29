@@ -1,12 +1,15 @@
-  <!-- Footer (shared) -->
+  <!-- Footer (shared): brand column and three link groups -->
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <a class="brand brand--footer" href="{{BRAND_HREF}}" aria-label="{{BRAND_FOOTER_LABEL}}">
-        <img src="/images/alondra1-logo-96.png" alt="" width="28" height="28" loading="lazy">
-        <span>Alondra1</span>
-      </a>
-      <ul class="footer-links">{{FOOTER_LINKS}}</ul>
-      {{COOKIE_SETTINGS}}
-      <p class="copyright">© <span data-year>{{YEAR}}</span> Alondra1</p>
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand brand--footer" href="{{BRAND_HREF}}" aria-label="{{BRAND_FOOTER_LABEL}}">
+          <img src="/images/alondra1-logo-96.png" alt="" width="28" height="28" loading="lazy">
+          <span>Alondra1</span>
+        </a>
+        <p class="footer-tagline">A calm to-do app for everyday life. Your tasks stay on your device; sync is your choice.</p>
+        {{COOKIE_SETTINGS}}
+        <p class="copyright">© <span data-year>{{YEAR}}</span> Alondra1</p>
+      </div>
+      {{FOOTER_GROUPS}}
     </div>
   </footer>

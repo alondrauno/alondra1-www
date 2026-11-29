@@ -3,18 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Alondra1 — Personal To-Do &amp; Daily Planning App</title>
-  <meta name="description" content="Alondra1 is a calm personal to-do app for groceries, appointments, home projects, and everyday plans. Capture tasks in seconds and plan your day. Mail, Calendar, Notes, and Contacts included free.">
+  <title>Alondra1: your everyday tasks, simply organized</title>
+  <meta name="description" content="A calm personal to-do app for lists, reminders and daily planning. Works without an account on Windows, Android and the Web; sync is optional.">
   <link rel="canonical" href="{{SITE_URL}}/">
   {{ROBOTS_META}}
   <meta name="theme-color" content="#FBF9FE">
   <meta name="color-scheme" content="light">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="alternate" type="application/rss+xml" title="Alondra1 articles" href="/articles/feed.xml">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Alondra1">
-  <meta property="og:title" content="Alondra1 — Personal To-Do &amp; Daily Planning App">
-  <meta property="og:description" content="Organize your day. Simplify your life. A calm place for your personal tasks and plans.">
+  <meta property="og:title" content="Alondra1: your everyday tasks, simply organized">
+  <meta property="og:description" content="Plan your day and organize your lists, with or without an account.">
   <meta property="og:url" content="{{SITE_URL}}/">
   <meta property="og:image" content="{{SITE_URL}}/images/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -26,56 +27,51 @@
   <!-- Not deferred on purpose: it switches "no-js" to "js" before the body renders (inline scripts are blocked by CSP). -->
   <script src="{{JS}}"></script>
 </head>
-<body>
+<body class="home-page" data-page="home">
   <a class="skip-link" href="#main">Skip to content</a>
   {{ENV_BANNER}}
 
   {{HEADER}}
 
   <main id="main">
-    <!-- 2. Hero: personal benefit; the mobile to-do app stays the product visual -->
+    <!-- 1. Hero: personal tasks first, a real screenshot of the app -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="container hero-inner">
         <div class="hero-copy">
-          <p class="eyebrow">Your personal to-do companion</p>
-          <h1 id="hero-title">Life is full of plans. <span class="nowrap">Make them happen.</span></h1>
+          <h1 id="hero-title">Your everyday tasks, <span class="nowrap">simply organized.</span></h1>
           <p class="lede">{{HERO_LEDE}}</p>
           <div class="cta-row">
             <a class="button button--primary button--lg" href="/downloads/" data-cta="get-app" data-section="hero">Get App</a>
             {{DEMO_CTA_HERO}}
           </div>
-          <p class="hero-note">{{ICON_CHECK}} To-do, Mail, Calendar, Notes, and Contacts are free.</p>
+          {{HERO_NOTE}}
         </div>
         <div class="hero-visual">
           <div class="hero-glow" aria-hidden="true"></div>
-          {{HERO_PHONE}}
+          {{HERO_SHOT}}
         </div>
       </div>
     </section>
 
-    <!-- 3. Platform showcase: the real apps (also the legacy #download anchor; main.js hands /#download to /downloads/) -->
-    <section class="section showcase-section" id="download" aria-labelledby="showcase-title">
+    <!-- 2. Core benefits and privacy -->
+    <section class="section section--compact benefits-section" aria-labelledby="benefits-title">
       <div class="container">
-        <div class="section-head">
-          <h2 id="showcase-title">Your plans, wherever you are</h2>
-          <p class="section-intro">{{SHOWCASE_INTRO}}</p>
-        </div>
-        <ul class="previews">
-          {{PLATFORM_PREVIEWS}}
+        <h2 class="visually-hidden" id="benefits-title">Why Alondra1</h2>
+        <ul class="benefits">
+          {{BENEFITS}}
         </ul>
-        <p class="previews-more"><a href="/downloads/">See all downloads</a></p>
       </div>
     </section>
 
-    <!-- 4. Everyday use cases: 14 interactive example lists (state stays in this page) -->
+    <!-- 3. Everyday use cases: interactive example lists (state stays in this page) -->
     <section class="section section--tint uc-section" id="use-cases" aria-labelledby="uc-title">
       <div class="container">
         <div class="section-head">
           <h2 id="uc-title">One app. Every part of your life.</h2>
-          <p class="section-intro">From everyday shopping to your next big adventure. Make room for what matters.</p>
+          <p class="section-intro">From everyday shopping to your next big adventure. Tick a few tasks: nothing is sent anywhere.</p>
         </div>
         <div class="uc-controls" hidden>
-          <p class="uc-hint" id="uc-hint">{{UC_COUNT}} examples. Tick a few tasks, then scroll for more.</p>
+          <p class="uc-hint" id="uc-hint"><span data-uc-position>1</span> of {{UC_COUNT}} examples</p>
           <button class="uc-nav" type="button" data-uc="prev" aria-label="Previous examples" aria-controls="uc-viewport">{{ICON_CHEVRON_LEFT}}</button>
           <button class="uc-nav" type="button" data-uc="next" aria-label="Next examples" aria-controls="uc-viewport">{{ICON_CHEVRON_RIGHT}}</button>
         </div>
@@ -85,89 +81,67 @@
             {{USE_CASES}}
           </ul>
         </section>
+        <p class="section-more"><a href="/templates/">Browse all task templates</a></p>
       </div>
     </section>
 
-    <!-- 5. Product features -->
+    <!-- 4. Real product feature demonstrations -->
     <section class="section" id="features" aria-labelledby="features-title">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">Built for personal tasks</p>
           <h2 id="features-title">Everything your day needs, nothing it doesn’t.</h2>
         </div>
-        <ul class="feature-grid">
-          <li class="feature-card">
-            <span class="feature-icon">{{ICON_ZAP}}</span>
-            <h3>Capture tasks quickly</h3>
-            <p>Add a task the moment you think of it.</p>
-          </li>
-          <li class="feature-card">
-            <span class="feature-icon">{{ICON_SUN}}</span>
-            <h3>Plan your day</h3>
-            <p>See what needs attention today and what can wait.</p>
-          </li>
-          <li class="feature-card">
-            <span class="feature-icon">{{ICON_LIST}}</span>
-            <h3>Keep personal lists</h3>
-            <p>Groceries, errands, home, hobbies and more.</p>
-          </li>
-          <li class="feature-card">
-            <span class="feature-icon">{{ICON_TARGET}}</span>
-            <h3>Stay on track</h3>
-            <p>Important tasks and upcoming plans, without clutter.</p>
-          </li>
-        </ul>
-        <div class="section-head section-head--sub" id="free-apps">
-          <h3 class="subhead" id="free-title">More than to-dos. All the essentials, free.</h3>
-          <p class="section-intro">Stay on top of your everyday life with Mail, Calendar, Notes, and Contacts — included at no extra cost.</p>
-        </div>
-        <ul class="free-strip" aria-labelledby="free-title">
-          <li class="free-item free-item--lead">
-            <span class="free-icon">{{ICON_TODO}}</span>
-            <span><strong>To-do</strong> Your personal tasks and lists, at the heart of Alondra1.</span>
-          </li>
-          <li class="free-item">
-            <span class="free-icon">{{ICON_MAIL}}</span>
-            <span><strong>Mail</strong> Your email alongside your personal plans. In the Windows app.</span>
-          </li>
-          <li class="free-item">
-            <span class="free-icon">{{ICON_CALENDAR}}</span>
-            <span><strong>Calendar</strong> See dates and events in one place.</span>
-          </li>
-          <li class="free-item">
-            <span class="free-icon">{{ICON_NOTES}}</span>
-            <span><strong>Notes</strong> Keep useful ideas and information handy.</span>
-          </li>
-          <li class="free-item">
-            <span class="free-icon">{{ICON_CONTACTS}}</span>
-            <span><strong>Contacts</strong> Keep the people you need close. In the Windows app.</span>
-          </li>
-        </ul>
+        {{FEATURE_ROWS}}
+        <p class="section-more"><a href="/features/">See all features and where they are available</a></p>
       </div>
     </section>
 
     {{MAGIC_LISTS}}
 
-    {{DEMO_SECTION}}
+    <!-- 6. Friends & Family -->
+    {{FRIENDS_FAMILY}}
 
-    {{DEV_NOTES}}
-
-    <!-- 8. Plans & Pricing -->
-    <section class="section section--tint" id="pricing" aria-labelledby="pricing-title">
+    <!-- 7. Platform experience -->
+    <section class="section showcase-section" id="download" aria-labelledby="showcase-title">
       <div class="container">
         <div class="section-head">
-          <p class="eyebrow">Plans &amp; Pricing</p>
-          <h2 id="pricing-title">Free for everyday life. More when you want it.</h2>
-          <p class="section-intro">Every app is free. Paid plans add optional cloud sync and archive, and shared spaces for families and teams.</p>
+          <h2 id="showcase-title">Your plans, wherever you are</h2>
+          <p class="section-intro">{{SHOWCASE_INTRO}}</p>
         </div>
-        <div class="plans">
-          {{PLANS}}
-        </div>
-        {{PLANS_NOTE}}
+        <ul class="previews">
+          {{PLATFORM_PREVIEWS}}
+        </ul>
+        <p class="previews-more">Mac and iPhone apps are in development. <a href="/downloads/">See all downloads</a></p>
       </div>
     </section>
 
-    <!-- 9. Final CTA -->
+    <!-- 8. Pricing preview -->
+    <section class="section section--tint" id="pricing" aria-labelledby="pricing-title">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="pricing-title">Free for everyday life. Sync when you want it.</h2>
+          <p class="section-intro">Your tasks are free on your devices. Paid plans add sync, cloud files and Plan for me.</p>
+        </div>
+        <ul class="plan-preview">
+          {{PLAN_PREVIEW}}
+        </ul>
+        {{PRICE_NOTICE}}
+        <p class="section-more"><a href="/pricing/">Compare plans</a></p>
+      </div>
+    </section>
+
+    <!-- 9. FAQ preview -->
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="container container--narrow">
+        <div class="section-head">
+          <h2 id="faq-title">Questions</h2>
+        </div>
+        {{FAQ_PREVIEW}}
+        <p class="section-more"><a href="/faq/">All questions</a></p>
+      </div>
+    </section>
+
+    <!-- 10. Final CTA -->
     <section class="section final-cta" aria-labelledby="final-title">
       <div class="container">
         <div class="final-card">
@@ -176,7 +150,6 @@
           <div class="cta-row cta-row--center">
             <a class="button button--primary button--lg" href="/downloads/" data-cta="get-app" data-section="final">Get App</a>
             {{DEMO_CTA_FINAL}}
-            {{SECONDARY_CTA}}
           </div>
         </div>
       </div>

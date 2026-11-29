@@ -1,4 +1,4 @@
-  <!-- Header / navigation (shared by the home and Downloads pages) -->
+  <!-- Header / navigation (shared by every public page) -->
   <header class="site-header" id="top">
     <div class="container header-inner">
       <a class="brand" href="{{BRAND_HREF}}" aria-label="Alondra1 home">
@@ -7,10 +7,15 @@
       </a>
       <nav class="primary-nav" id="primary-nav" aria-label="Main">
         <ul class="nav-list">
-          <li><a class="nav-link" href="{{HOME}}#features">Features</a></li>
-          <li><a class="nav-link" href="{{HOME}}#pricing">Plans &amp; Pricing</a></li>
-          <li><a class="nav-link" href="/downloads/"{{DOWNLOADS_CURRENT}}>Downloads</a></li>
-          {{DEMO_NAV}}
+          <li><a class="nav-link" href="/features/"{{CURRENT_FEATURES}}>Features</a></li>
+          <li><a class="nav-link" href="/pricing/"{{CURRENT_PRICING}}>Plans &amp; Pricing</a></li>
+          <li><a class="nav-link" href="/downloads/"{{CURRENT_DOWNLOADS}}>Downloads</a></li>
+          <li class="nav-item has-menu">
+            <button class="nav-link nav-menu-toggle{{RESOURCES_ACTIVE}}" type="button" aria-expanded="false" aria-controls="resources-menu">Resources<span class="nav-chevron" aria-hidden="true">{{ICON_CHEVRON_DOWN}}</span></button>
+            <ul class="nav-menu" id="resources-menu">
+              {{RESOURCES_LINKS}}
+            </ul>
+          </li>
         </ul>
         <div class="nav-auth">
           {{AUTH_MENU}}
@@ -20,7 +25,7 @@
         <div class="header-auth">
           {{AUTH_DESKTOP}}
         </div>
-        <a class="button button--primary button--sm" href="/downloads/">Get App</a>
+        <a class="button button--primary button--sm" href="/downloads/" data-cta="get-app" data-section="header">Get App</a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
           <span class="menu-icon-open">{{ICON_MENU}}</span>
           <span class="menu-icon-close">{{ICON_CLOSE}}</span>

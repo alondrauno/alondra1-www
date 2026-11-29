@@ -1,25 +1,29 @@
 # Launch checklist and verification
 
-Status of the landing page against the implementation spec (`ALONDRA1-LANDING-SPEC.md`), what was verified and how, and what still needs a decision before or after launch. Nothing in the open items was invented on the page; each one is hidden, disabled, or labeled until it is confirmed.
+Status of the public website against the readiness spec (AL1-SPEC-0013) and the earlier landing spec, what was verified and how, and what still needs a decision before or after launch. Nothing in the open items was invented on the page; each one is hidden, disabled, or labeled until it is confirmed.
 
 ## Open items (owner decisions)
 
 | Item | Current page behavior | To publish |
 | --- | --- | --- |
-| Personal plan price and billing period | "Pricing coming soon"; **Upgrade to Personal** is a disabled button | Set `priceLabel`, `periodLabel`, `ctaUrl` (verified checkout or account page), `enabled: true` in `config/site.json`. |
-| Archive scope (what, retention, limits) | Labeled exactly "Archive" | Add detail only after the product owner confirms it. |
-| Log in / Register destinations | Point to the backend account page of each environment (`https://api.<env>/account/`, email code sign-in) | Verify on dev once the backend runs there; change in `config/site.json` → `environments`. |
-| Download destinations | The Downloads page `/downloads/` shows Windows, Web and Android ("Coming soon" in prod; the dev-latest builds on dev); **Get App** and **Get Started Free** lead there. macOS, iPhone and tablet are not shown. | Mark a platform `available` with its official installer or store URL. Windows 1.3.0 exists but has no published release URL yet (alondra1-windows `release` workflow drafts one on a `v*` tag). |
-| Feedback | Dev: a **Feedback** footer link and the "Before you try it" section link to the public issue form of this repository (`.github/ISSUE_TEMPLATE/dev-feedback.yml`, owner decision 2026-11-26). Prod: no feedback link. | Choose a support channel for prod and set `environments.prod.feedbackUrl`. |
-| Tablet support | Not shown on the site (kept in `config/site.json` as "Coming soon") | Confirm support per OS before adding it to `DOWNLOAD_PLATFORMS` in `build.py`. |
-| macOS | Not shown on the site (Landing V4: no macOS promotion) | No macOS scope is defined yet (alondra1-mac). |
-| Privacy, Terms, Contact | Draft pages at `/privacy/`, `/terms/`, `/contact/` (shown on dev with a Draft notice). **Prod publishes neither these pages nor Google Analytics until `config/legal.json` is complete.** | Replace every `[PLACEHOLDER]` in `config/legal.json` (operator name and address, contact and privacy email, representative, register entry, VAT ID, supervisory authority, governing law, email delivery provider, effective date), then have the texts in `src/legal/` reviewed by a lawyer. The privacy policy already covers Google Analytics with consent, Cloudflare, Hetzner (Germany), sign-in email, Cloud Sync, encrypted pictures and archive, retention (30 days after deletion, backups 35 days) and GDPR rights; update it when a provider or feature changes (payments, push notifications). |
-| Analytics consent | Done in code: banner with Accept/Decline, Consent Mode v2 defaults *denied*, GTM loads only after Accept, Cookie settings in the footer; the banner links the privacy policy | Apply the container settings in README → *Settings inside the GTM container*, then check with Tag Assistant. Prod loads GTM only once the privacy policy is published (above). |
-| Real mobile screenshot | The phone shows a **concept** of a mobile to-do screen, built in HTML/CSS after the real dark Windows To-do UI (`data-concept="mobile-ui"`, alt text says "Illustration") | Replace with a real mobile screenshot once a mobile app exists. |
-| Reference images from the spec | `image.png` and the concept mockup were not provided; the design follows the official logo and the real app screenshots in alondra1-windows | None, unless you want closer alignment with the mockup. |
-| Paid plans | Personal, Friends & Family, Enterprise shown, all disabled, no prices | Owner-approved prices and billing (backend BILLING_SPEC.md). |
-| Web app | **Open Web App** hidden; Web card "Coming soon" | Set `webApp.enabled` once the Web app is verified on that environment. |
-| DNS | — | Created by alondra1-infra's prod edge stack (proxied records to the landing tunnel); no shared-landing host. |
+| Payments | Four plans at the approved prices with a "Planned prices. Payments are not open yet" notice; plan buttons lead to the app, sign-in or the demo; no checkout | Payment provider and billing (deferred). Then add a checkout action and remove the notice. |
+| Introductory offer, group size, storage | Not shown as an offer; "maximum to be confirmed", "5 GB (to be confirmed)" | Owner decision; update `config/site.json` → `plans`, `planComparison`. |
+| Articles | 15 articles in review: visible on dev with an "In review" label, not built on prod | Review each one, set `status: published`. |
+| Download destinations | prod: "Coming soon"; dev: the dev-latest builds with checksums | Mark a platform `available` with its official URL and checksum. |
+| Feedback on prod | `/feedback/` links the public issue form of this repository | Choose a support channel for prod if it should differ. |
+| macOS, iPhone, tablet | "In development", no download | Release builds (Apple repos). |
+| Privacy, Terms, Contact | Drafts on dev; **prod publishes neither these pages nor analytics until `config/legal.json` is complete** | Replace every `[PLACEHOLDER]`, then legal review of `src/legal/`. Backup retention for stored files is still to be decided and stated. |
+| Analytics consent | Done in code | Apply the GTM container settings (README) and check with Tag Assistant. |
+| Shared lists | Described everywhere as not available yet | Backend and clients (AL1-SPEC-0010). |
+
+## Verified locally (2026-11-29, readiness spec AL1-SPEC-0013)
+
+| Check | Result |
+| --- | --- |
+| Unit and page tests | 72 passed |
+| html-validate on every built page (dev and prod) | No errors |
+| Playwright: 20 pages at 1440×900 and 390×844 | HTTP 200, no console errors, no horizontal overflow |
+| Internal links on every page | All resolve (test-enforced) |
 
 ## Verified locally (2026-11-23)
 
@@ -28,7 +32,7 @@ Status of the landing page against the implementation spec (`ALONDRA1-LANDING-SP
 | Unit and page tests (`python -m unittest discover -s tests -t .`) | 33 passed |
 | Horizontal overflow at 320, 360, 375, 390, 768, 1024, 1440 px | None (measured in real viewports with a scrollbar, which is stricter than phones) |
 | 200% zoom (1280 px window → 640 CSS px) and 320 CSS px reflow | No overflow, no clipped controls |
-| Hero shows the phone mobile UI at every width; desktop keeps the two-column desktop layout | Yes (screenshots in `screenshots/`) |
+| Home page at 375, 768 and 1440 px | Screenshots in `screenshots/` (refreshed 2026-11-29) |
 | Section order | Header, hero, to-do benefits, free apps, how it works, pricing, final CTA, platforms, footer (test-enforced) |
 | Text contrast (WCAG AA) | Every text/background pair ≥ 4.5:1; lowest is muted text on lavender at 4.96:1 |
 | Anchors, images | Every `#anchor` resolves; every image has alt text and width/height; below-the-fold images lazy-load |
