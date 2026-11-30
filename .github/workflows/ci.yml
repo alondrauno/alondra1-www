@@ -44,7 +44,7 @@ jobs:
         with:
           args: --offline --no-progress --root-dir "${{ github.workspace }}/dist/prod" 'dist/prod/**/*.html' './*.md' './docs/**/*.md'
           fail: true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
           path: dist
@@ -75,7 +75,7 @@ jobs:
         run: npx playwright test --project=chromium tests/ui/layout.spec.ts tests/ui/functional.spec.ts tests/ui/a11y.spec.ts
       - name: Functional (Firefox and WebKit)
         run: npx playwright test --project=firefox --project=webkit tests/ui/functional.spec.ts
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: ui-gate-evidence
@@ -83,7 +83,7 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 30
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site-dist
           path: dist
@@ -116,7 +116,7 @@ jobs:
           A1_VISUAL: "1"
           HOME: /root
         run: npx playwright test --project=chromium tests/ui/visual.spec.ts --update-snapshots=all
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: ui-visual-evidence
