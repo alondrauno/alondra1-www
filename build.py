@@ -1106,7 +1106,7 @@ def render_home(config: dict, assets: dict, year: int, pages: dict, articles: li
 
 
 DOWNLOAD_COPY = {
-    "windows": ("Download for Windows", "Your tasks on your PC, with Mail, Calendar, Notes and Contacts included."),
+    "windows": ("Download for Windows", "Your tasks on your PC. Mail, Calendar, Notes and Contacts come along as extras."),
     "web": ("Open Web App", "No installation. Your lists in any browser, wherever you are."),
     "android": ("Get Android App", "My Day, Planned and your lists on your phone."),
 }
@@ -1147,10 +1147,10 @@ def platforms_html(config: dict, ids: tuple[str, ...] = DOWNLOAD_PLATFORMS) -> s
             action = f'<span class="status">{STATUS_TEXT[status]}</span>'
         channel = f'<p class="download-channel">{esc(p["channel"])}</p>' if p.get("channel") else ""
         cards.append(f"""<li class="download-card card" id="{esc(pid)}" data-platform="{esc(pid)}" data-status="{esc(status)}">
-  <div class="download-head"><h2 class="card-title"><span class="tile-icon">{icon(PLATFORM_ICON[pid], "icon", 24)}</span>{esc(p["label"])}</h2><span class="download-suggested" hidden>Suggested for this device</span></div>
+  <div class="download-head"><h2 class="card-title"><span class="tile-icon">{icon(PLATFORM_ICON[pid], "icon", 24)}</span>{esc(p["label"])}</h2></div>
   <p class="download-text">{esc(benefit)}</p>
   <ul class="download-facts">{"".join(facts)}</ul>
-  <div>{channel}</div>
+  <div class="download-meta">{channel}<span class="download-suggested" hidden>Suggested for this device</span></div>
   <div class="download-actions">{action}</div>
   <p class="download-links">{" · ".join(links)}</p>
 </li>""")

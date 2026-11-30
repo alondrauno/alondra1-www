@@ -257,6 +257,12 @@ for (const theme of THEMES) {
     const cards = await boxes(page, ".download-card");
     expect(spread(cards.map((c) => c.width))).toBeLessThanOrEqual(2);
     expect(spread(cards.map((c) => c.height))).toBeLessThanOrEqual(2);
+    // A "Suggested for this device" label never moves the titles (§8).
+    await page.evaluate(() => document.querySelectorAll<HTMLElement>(".download-suggested").forEach((el) => { el.hidden = false; }));
+    const titles = await boxes(page, ".download-card .card-title");
+    expect(spread(titles.map((t) => t.y)), "title tops").toBeLessThanOrEqual(2);
+    const after = await boxes(page, "[data-testid='download-primary-action']");
+    expect(spread(after.map((r) => r.y)), "actions with a suggestion shown").toBeLessThanOrEqual(2);
     await noHorizontalOverflow(page);
   });
 }
@@ -293,5 +299,17 @@ test.describe("wide fallback font", () => {
         }
       }
     });
+  }
+});
+
+test("L09 inner pages: breadcrumbs, heading and reading column share one left edge", async ({ page }) => {
+  for (const width of [1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const route of ["/faq/", "/about/", "/docs/tasks/", "/getting-started/"]) {
+      await page.goto(route);
+      const lefts = await page.evaluate(() => [".breadcrumbs li", ".page-head h1", ".content-page > :first-child"]
+        .map((sel) => document.querySelector(sel)!.getBoundingClientRect().left));
+      expect(Math.max(...lefts) - Math.min(...lefts), `${route} at ${width}px`).toBeLessThanOrEqual(2);
+    }
   }
 });

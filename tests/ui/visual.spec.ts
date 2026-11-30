@@ -27,8 +27,14 @@ for (const theme of THEMES) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
       await settle(page);
+      // Clipped from a full-page capture: an element screenshot would stitch the sticky header into long sections.
+      await page.evaluate(async () => { for (const img of Array.from(document.images)) img.loading = "eager"; });
+      await settle(page);
       for (const sel of SECTIONS) {
-        await expect(page.locator(sel).first()).toHaveScreenshot(`home-${sel.replace(/[#.]/g, "")}-${width}-${theme}.png`);
+        const box = (await page.locator(sel).first().boundingBox())!;
+        const top = await page.evaluate(() => window.scrollY);
+        await expect(page).toHaveScreenshot(`home-${sel.replace(/[#.]/g, "")}-${width}-${theme}.png`,
+          { fullPage: true, timeout: 20_000, clip: { x: 0, y: box.y + top, width, height: box.height } });
       }
     });
   }

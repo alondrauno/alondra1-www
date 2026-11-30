@@ -51,6 +51,8 @@ strong { font-weight: 600; }
 
 .container { width: 100%; max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter); }
 .container--narrow { max-width: calc(820px + 2 * var(--gutter)); }
+/* Inner pages: the reading column starts at the same left edge as the breadcrumbs and the page heading. */
+.content-page.container--narrow, .prose-article.container--narrow, .tpl-detail.container--narrow { margin-left: max(0px, calc(50% - var(--max) / 2 - var(--gutter))); }
 .nowrap { white-space: nowrap; }
 .visually-hidden {
   position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
@@ -62,7 +64,8 @@ strong { font-weight: 600; }
 }
 .skip-link:focus { top: var(--s3); }
 [id] { scroll-margin-top: calc(var(--header-h) + var(--s2)); }
-.icon { width: 24px; height: 24px; }
+.icon { width: 24px; height: 24px; flex-shrink: 0; }
+.fact .icon { width: 20px; height: 20px; }
 .icon--sm { width: 18px; height: 18px; flex-shrink: 0; }
 .icon--xs { width: 16px; height: 16px; flex-shrink: 0; }
 
@@ -498,6 +501,7 @@ strong { font-weight: 600; }
 .download-actions { display: flex; flex-direction: column; gap: var(--s2); align-self: end; }
 .download-links { font-size: 0.875rem; color: var(--text-muted); }
 .download-channel { font-size: 0.875rem; font-weight: 600; color: var(--link); }
+.download-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .download-suggested { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--selected); color: var(--link); }
 .download-card.is-suggested { border-color: var(--link); }
 .download-card:target { outline: 2px solid var(--focus); outline-offset: 2px; }
