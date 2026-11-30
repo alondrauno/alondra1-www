@@ -1,0 +1,19 @@
+{
+  "name": "alondra1-www-ui",
+  "private": true,
+  "description": "UI quality gate for the public website (AL1-SPEC-0014 §10): browser tests against the built site.",
+  "scripts": {
+    "ui:lint": "python -I -m unittest discover -s tests -t . -k DesignTokens && python -I tools/design_lint.py && npx --yes html-validate@9 \"dist/dev/**/*.html\"",
+    "ui:test": "playwright test --project=chromium",
+    "ui:screenshots": "playwright test --project=chromium tests/ui/visual.spec.ts --update-snapshots=none",
+    "ui:compare": "playwright test --project=chromium tests/ui/visual.spec.ts",
+    "ui:accessibility": "playwright test --project=chromium tests/ui/a11y.spec.ts",
+    "ui:cross-browser": "playwright test --project=firefox --project=webkit tests/ui/functional.spec.ts",
+    "ui:quality-gate": "python -I tools/quality_gate.py",
+    "ui:report": "python -I tools/quality_gate.py --show"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1"
+  }
+}

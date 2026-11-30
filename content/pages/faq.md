@@ -1,16 +1,18 @@
 ---
 title: Frequently asked questions
-description: Accounts, offline use, sync, plans, attachments, Plan for me, families, privacy and the test version.
+description: Accounts, offline use, sync, plans, attachments, Plan for me, sharing, devices, privacy and the test version.
 ---
 
 ## Do I need an account?
 
-No. On Windows, Android and the Web you can use your tasks and lists without an account. They are stored on your
-device. An account is needed only for sync between devices, Plan for me and, later, shared lists.
+No. On Windows, Android and the Web you can use your tasks and lists without an account. They are stored on the
+device you use. A free account adds shared lists; Personal and Friends & Family add sync between devices and Plan for
+me.
 
 ## Does Alondra1 work offline?
 
-Yes. The Windows and Android apps keep everything on the device and work without a connection. The Web app also works
+Yes. The Windows and Android apps keep your tasks on the device and work without a connection; sync, shared lists
+and Plan for me need one. The Web app also works
 offline once it has been opened, but your browser stores the data and may clear it if space runs low, so export your
 tasks or sign in to keep them safe.
 
@@ -32,28 +34,43 @@ version nothing can be bought and nothing is charged. See [Plans & Pricing](/pri
 
 ## Is there a monthly plan or a trial?
 
-Plans are yearly. An introductory offer is being considered; it will be shown only once its terms are final.
+Plans are yearly. The paid plans are planned with an introductory first month for €1; who can use it and how it
+continues will be part of the terms when payments open.
 
 ## Can I attach files to tasks?
 
-In the Windows and Android apps you can attach files to tasks; they stay on your device. Uploading files to the cloud,
-so they follow the task to your other devices, is part of the paid plans. Free accounts and people without an account
-cannot upload files to the cloud.
+Without an account, files you attach stay on that device. With an account, files on tasks are part of Personal and
+Friends & Family: they are stored with your synced tasks so they follow you to your other devices. A Free account
+cannot add files to tasks.
 
 ## What is Plan for me?
 
 Describe a goal, for example "plan a relaxed weekend", and Plan for me suggests a list. You can edit it before
 anything is saved, and the suggestions can be wrong, so check them. It uses an AI service, needs an account, and your
-plan sets how often you can use it. Only your request is sent, not your other tasks.
+plan sets how often you can use it (Personal and Friends & Family; the final monthly limits are still to be
+confirmed). Only your request is sent, not your other tasks.
 
 ## How does Friends & Family work?
 
-One subscription covers up to five people, each with their own private account. Paying for the group does not give
-anyone access to another member's tasks. The maximum group size and shared lists are still being finalized.
+Friends & Family is a planned yearly plan: €25 covers five people, each with their own private account, and the
+group can grow to ten at €5 a year for each extra person. Paying for the group does not give anyone access to another
+member's tasks. Payments are not open yet.
+
+## Can I share lists?
+
+Yes. With a free account you can share a list with other people, assign tasks and see progress and activity. Only the
+lists you share are visible to the people you invite; your other tasks stay private. Shared lists work in the test
+versions on Windows, Android and the Web.
+
+## Which devices can I use?
+
+Windows 10 and 11, Android 10 or newer, and any current browser through the Web app. Apps for Mac and iPhone are in
+development. Each device keeps its own tasks unless you sync them with a paid plan.
 
 ## What about privacy?
 
-The apps contain no ads and no tracking. Your data stays on your device unless you turn on sync. Read the
+The apps contain no ads. Your tasks stay on your device unless you turn on sync, share a list or send a request to
+Plan for me. Optional usage statistics in the Web app are off unless you turn them on in Settings. Read the
 [privacy policy](/privacy/) for details.
 
 ## What happens if I cancel?

@@ -1,59 +1,373 @@
 {
-  "$comment": "Landing V4 §4.2: product screenshots shown on the landing and Downloads pages. Only genuine captures of the DEV builds, never edited UI. One entry per platform; a platform without an entry shows its card without a picture. Files live in public/images.",
+  "$comment": "AL1-SPEC-0014 §9: paired light and dark captures of real builds with the approved mountain wallpaper, one entry per screen (ids in build.py SCREENSHOT_IDS). Each theme records its files, sizes, checksums, wallpaper, dataset, locale, capture date, source commit, design-system version and the capture command. Files live in public/images; tools/screenshots.py adds entries.",
+  "datasetVersion": "1",
+  "designSystem": "1.0.0",
   "screenshots": {
-    "windows": {
-      "files": {
-        "720": "windows-travel-720.png",
-        "1440": "windows-travel-1440.png"
-      },
-      "webp": {
-        "720": "windows-travel-720.webp",
-        "1440": "windows-travel-1440.webp"
-      },
-      "width": 1440,
-      "height": 900,
-      "alt": "The Alondra1 Windows app showing the Summer vacation list in To-do, with My Day, Planned and other views in the sidebar",
-      "app": "alondra1-windows",
-      "build": "c5b78cf (Dev 1.3.0, the installed dev-latest setup)",
-      "captured": "2026-11-29",
-      "fixture": "Landing travel example (Summer vacation, first two tasks done) plus Weekly groceries and Household chores, in a separate throwaway --home folder",
-      "viewport": "1440x900 logical px at 200 % (2880x1800), dark theme, resized to 1440 and 720 px wide"
+    "web-myday": {
+      "platform": "web",
+      "screen": "My Day",
+      "alt": "The Alondra1 Web app showing My Day with four tasks over the mountain background",
+      "themes": {
+        "light": {
+          "files": {
+            "720": "web-myday-light-720.png",
+            "1440": "web-myday-light-1440.png"
+          },
+          "webp": {
+            "720": "web-myday-light-720.webp",
+            "1440": "web-myday-light-1440.webp"
+          },
+          "width": 1440,
+          "height": 900,
+          "sha256": "f5133e9920c58ef79c29680a86a1ac0cbc746dcda50e748c4bf07babc32a7ced",
+          "original": {
+            "width": 2048,
+            "height": 1280,
+            "sha256": "ab723d438a717e00a9433fe635a0eb70a40ee2a05ead6cc6333dfc23842b4ed1"
+          },
+          "wallpaper": "mountains",
+          "wallpaperSha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+          "dataset": "1",
+          "locale": "en-US",
+          "captured": "2026-11-29",
+          "source": "alondra1-web@22aea1f (Dev, app.alondra1.dev)",
+          "designSystem": "1.0.0",
+          "command": "node tools/capture/web.cjs light <outdir>",
+          "viewport": "1024x640 CSS px at device scale 2, Chromium (Playwright 1.65.1), system theme light"
+        },
+        "dark": {
+          "files": {
+            "720": "web-myday-dark-720.png",
+            "1440": "web-myday-dark-1440.png"
+          },
+          "webp": {
+            "720": "web-myday-dark-720.webp",
+            "1440": "web-myday-dark-1440.webp"
+          },
+          "width": 1440,
+          "height": 900,
+          "sha256": "75a8310b992c9218379762c5c10ea0e624d15767a9a5bc0496a3b2f51dacb9ac",
+          "original": {
+            "width": 2048,
+            "height": 1280,
+            "sha256": "42dd758ff9c80181c7ff12c5d09184768194eff1246b70697b6b7923d405979e"
+          },
+          "wallpaper": "mountains",
+          "wallpaperSha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+          "dataset": "1",
+          "locale": "en-US",
+          "captured": "2026-11-29",
+          "source": "alondra1-web@22aea1f (Dev, app.alondra1.dev)",
+          "designSystem": "1.0.0",
+          "command": "node tools/capture/web.cjs dark <outdir>",
+          "viewport": "1024x640 CSS px at device scale 2, Chromium (Playwright 1.65.1), system theme dark"
+        }
+      }
     },
-    "android": {
-      "files": {
-        "390": "android-travel-390.png",
-        "780": "android-travel-780.png"
-      },
-      "webp": {
-        "390": "android-travel-390.webp",
-        "780": "android-travel-780.webp"
-      },
-      "width": 780,
-      "height": 1688,
+    "web-lists": {
+      "platform": "web",
+      "screen": "Lists",
+      "alt": "The Alondra1 Web app showing the Summer vacation list: Check passports, Make a packing list and Plan airport transfer",
+      "themes": {
+        "light": {
+          "files": {
+            "720": "web-lists-light-720.png",
+            "1440": "web-lists-light-1440.png"
+          },
+          "webp": {
+            "720": "web-lists-light-720.webp",
+            "1440": "web-lists-light-1440.webp"
+          },
+          "width": 1440,
+          "height": 900,
+          "sha256": "77fb92f5a73cc67e2e3d4ea1f037f83db7ee421a1b74a15d23f120564b1e3af5",
+          "original": {
+            "width": 2048,
+            "height": 1280,
+            "sha256": "e7f46eb1b833b22a46524e33880f712dcc071528bc2c2bc056e69e236b5b2e39"
+          },
+          "wallpaper": "mountains",
+          "wallpaperSha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+          "dataset": "1",
+          "locale": "en-US",
+          "captured": "2026-11-29",
+          "source": "alondra1-web@22aea1f (Dev, app.alondra1.dev)",
+          "designSystem": "1.0.0",
+          "command": "node tools/capture/web.cjs light <outdir>",
+          "viewport": "1024x640 CSS px at device scale 2, Chromium (Playwright 1.65.1), system theme light"
+        },
+        "dark": {
+          "files": {
+            "720": "web-lists-dark-720.png",
+            "1440": "web-lists-dark-1440.png"
+          },
+          "webp": {
+            "720": "web-lists-dark-720.webp",
+            "1440": "web-lists-dark-1440.webp"
+          },
+          "width": 1440,
+          "height": 900,
+          "sha256": "c1c16f13e4bd004d00aae93a5da92f4617330a43ea722a049be91c0dd5953644",
+          "original": {
+            "width": 2048,
+            "height": 1280,
+            "sha256": "9323ec5f1784ad744d947b714d34989af34581be54402a7b36416800bf5c69a7"
+          },
+          "wallpaper": "mountains",
+          "wallpaperSha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+          "dataset": "1",
+          "locale": "en-US",
+          "captured": "2026-11-29",
+          "source": "alondra1-web@22aea1f (Dev, app.alondra1.dev)",
+          "designSystem": "1.0.0",
+          "command": "node tools/capture/web.cjs dark <outdir>",
+          "viewport": "1024x640 CSS px at device scale 2, Chromium (Playwright 1.65.1), system theme dark"
+        }
+      }
+    },
+    "windows-myday": {
+      "platform": "windows",
+      "screen": "My Day",
+      "alt": "The Alondra1 Windows app showing My Day with four tasks over the mountain background",
+      "themes": {
+        "light": {
+          "files": {
+            "720": "windows-myday-light-720.png",
+            "1440": "windows-myday-light-1440.png"
+          },
+          "webp": {
+            "720": "windows-myday-light-720.webp",
+            "1440": "windows-myday-light-1440.webp"
+          },
+          "width": 1440,
+          "height": 900,
+          "sha256": "8a0b4ad2a7baf701cf390505faf7d7ffb89ae0673f14aa7045c2d842f6bb4f8a",
+          "original": {
+            "width": 2048,
+            "height": 1280,
+            "sha256": "2e7d4d8c393932a32c9e31c6dfbe6af512a62f70f3d5b57727c0ddc8e0980151"
+          },
+          "wallpaper": "mountains",
+          "wallpaperSha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+          "dataset": "1",
+          "locale": "en-US",
+          "captured": "2026-11-29",
+          "source": "alondra1-windows@37ebd24 (Debug build)",
+          "designSystem": "1.0.0",
+          "command": "node tools/capture/windows.cjs <Alondra1.exe> <outdir>",
+          "viewport": "1024x640 logical px at 200 % (--scale=2), --theme=light"
+        },
+        "dark": {
+          "files": {
+            "720": "windows-myday-dark-720.png",
+            "1440": "windows-myday-dark-1440.png"
+          },
+          "webp": {
+            "720": "windows-myday-dark-720.webp",
+            "1440": "windows-myday-dark-1440.webp"
+          },
+          "width": 1440,
+          "height": 900,
+          "sha256": "653d3c85c322e3f5b8e727d646d02942264e3e34523baf4a1b89f8a2184a7907",
+          "original": {
+            "width": 2048,
+            "height": 1280,
+            "sha256": "cfa7a50c3c82c16ea274d063ed222ed258163a6ee06b149f0557f07a274d9e14"
+          },
+          "wallpaper": "mountains",
+          "wallpaperSha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+          "dataset": "1",
+          "locale": "en-US",
+          "captured": "2026-11-29",
+          "source": "alondra1-windows@37ebd24 (Debug build)",
+          "designSystem": "1.0.0",
+          "command": "node tools/capture/windows.cjs <Alondra1.exe> <outdir>",
+          "viewport": "1024x640 logical px at 200 % (--scale=2), --theme=dark"
+        }
+      }
+    },
+    "windows-lists": {
+      "platform": "windows",
+      "screen": "Lists",
+      "alt": "The Alondra1 Windows app showing the Summer vacation list: Check passports, Make a packing list with three steps and Plan airport transfer",
+      "themes": {
+        "light": {
+          "files": {
+            "720": "windows-lists-light-720.png",
+            "1440": "windows-lists-light-1440.png"
+          },
+          "webp": {
+            "720": "windows-lists-light-720.webp",
+            "1440": "windows-lists-light-1440.webp"
+          },
+          "width": 1440,
+          "height": 900,
+          "sha256": "9910c16fb78e51f03db8b019d13d3be91a4cd1b221c942c7e3d38670c17cd88e",
+          "original": {
+            "width": 2048,
+            "height": 1280,
+            "sha256": "9bdfd3e960d19aabfab4573e00c2a7bad616dca3284ab98d648aa20ea9eca1f7"
+          },
+          "wallpaper": "mountains",
+          "wallpaperSha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+          "dataset": "1",
+          "locale": "en-US",
+          "captured": "2026-11-29",
+          "source": "alondra1-windows@37ebd24 (Debug build)",
+          "designSystem": "1.0.0",
+          "command": "node tools/capture/windows.cjs <Alondra1.exe> <outdir>",
+          "viewport": "1024x640 logical px at 200 % (--scale=2), --theme=light"
+        },
+        "dark": {
+          "files": {
+            "720": "windows-lists-dark-720.png",
+            "1440": "windows-lists-dark-1440.png"
+          },
+          "webp": {
+            "720": "windows-lists-dark-720.webp",
+            "1440": "windows-lists-dark-1440.webp"
+          },
+          "width": 1440,
+          "height": 900,
+          "sha256": "6e0db2ccb09c352040a85522ba55458cc14410d14f72c2a1d3aae0322fbdbb92",
+          "original": {
+            "width": 2048,
+            "height": 1280,
+            "sha256": "12cee436599fe7174d105e9a86e07ae3f9b18c1076eb2c3474023ade9aa9e841"
+          },
+          "wallpaper": "mountains",
+          "wallpaperSha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+          "dataset": "1",
+          "locale": "en-US",
+          "captured": "2026-11-29",
+          "source": "alondra1-windows@37ebd24 (Debug build)",
+          "designSystem": "1.0.0",
+          "command": "node tools/capture/windows.cjs <Alondra1.exe> <outdir>",
+          "viewport": "1024x640 logical px at 200 % (--scale=2), --theme=dark"
+        }
+      }
+    },
+    "android-myday": {
+      "platform": "android",
+      "screen": "My Day",
+      "alt": "The Alondra1 Android app showing My Day with four tasks over the mountain background",
+      "themes": {
+        "light": {
+          "files": {
+            "390": "android-myday-light-390.png",
+            "780": "android-myday-light-780.png"
+          },
+          "webp": {
+            "390": "android-myday-light-390.webp",
+            "780": "android-myday-light-780.webp"
+          },
+          "width": 780,
+          "height": 1688,
+          "sha256": "b68b13c97e9be6cdd50bf6c2a042e48e9db33526839ef5ac55183942b24aeb8e",
+          "original": {
+            "width": 1170,
+            "height": 2532,
+            "sha256": "ef000b167f05cadd37a5415174b4a587f083c9b24043bfd862931e3dc9e4b94b"
+          },
+          "wallpaper": "mountains",
+          "wallpaperSha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+          "dataset": "1",
+          "locale": "en-US",
+          "captured": "2026-11-30",
+          "source": "alondra1-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
+          "designSystem": "1.0.0",
+          "command": "./gradlew testDevDebugUnitTest --tests com.alondra1.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
+          "viewport": "390x844 dp at 3x (1170x2532 px), theme light, Settings > Background: mountains"
+        },
+        "dark": {
+          "files": {
+            "390": "android-myday-dark-390.png",
+            "780": "android-myday-dark-780.png"
+          },
+          "webp": {
+            "390": "android-myday-dark-390.webp",
+            "780": "android-myday-dark-780.webp"
+          },
+          "width": 780,
+          "height": 1688,
+          "sha256": "84bf744ac632d4c12f18103f5740aa6d97a5a2c6c4f79c53de465aa788f122a1",
+          "original": {
+            "width": 1170,
+            "height": 2532,
+            "sha256": "16e3717da7d8b0f46ec7b2b4f7c2747b687dac491c892391a09c4f6250dfb941"
+          },
+          "wallpaper": "mountains",
+          "wallpaperSha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+          "dataset": "1",
+          "locale": "en-US",
+          "captured": "2026-11-30",
+          "source": "alondra1-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
+          "designSystem": "1.0.0",
+          "command": "./gradlew testDevDebugUnitTest --tests com.alondra1.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
+          "viewport": "390x844 dp at 3x (1170x2532 px), theme dark, Settings > Background: mountains"
+        }
+      }
+    },
+    "android-lists": {
+      "platform": "android",
+      "screen": "Lists",
       "alt": "The Alondra1 Android app showing the Summer vacation list: Check passports, Make a packing list and Plan airport transfer",
-      "app": "alondra1-android",
-      "build": "516a8d2 (dev flavor, debug), MarketingCaptureTest rendering the real Compose UI",
-      "captured": "2026-11-29",
-      "fixture": "Landing travel example: Summer vacation, five tasks, the first two done (open view)",
-      "viewport": "390x844 dp at 3x (1170x2532 px), resized to 780 and 390 px wide"
-    },
-    "web": {
-      "files": {
-        "720": "web-myday-720.png",
-        "1440": "web-myday-1440.png"
-      },
-      "webp": {
-        "720": "web-myday-720.webp",
-        "1440": "web-myday-1440.webp"
-      },
-      "width": 1440,
-      "height": 900,
-      "alt": "The Alondra1 Web app showing My Day with five tasks and the sample lists in the sidebar",
-      "app": "alondra1-web",
-      "build": "1916192 (Dev, app.alondra1.dev, before the Windows-parity UI part 1)",
-      "captured": "2026-11-29",
-      "fixture": "Public demo sample data (backend demo fixture 2), light theme",
-      "viewport": "1440x900 CSS px, Playwright Chromium, resized to 720 px for the small file"
+      "themes": {
+        "light": {
+          "files": {
+            "390": "android-lists-light-390.png",
+            "780": "android-lists-light-780.png"
+          },
+          "webp": {
+            "390": "android-lists-light-390.webp",
+            "780": "android-lists-light-780.webp"
+          },
+          "width": 780,
+          "height": 1688,
+          "sha256": "328c030d2f2069438941b220439ee8b438eade459c3cf4bd2fcc79a85b8cf1b1",
+          "original": {
+            "width": 1170,
+            "height": 2532,
+            "sha256": "3ae1aadd8dd5af290f68690397b29e73361662d17b69fd5b2794e9d6314f265a"
+          },
+          "wallpaper": "mountains",
+          "wallpaperSha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+          "dataset": "1",
+          "locale": "en-US",
+          "captured": "2026-11-30",
+          "source": "alondra1-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
+          "designSystem": "1.0.0",
+          "command": "./gradlew testDevDebugUnitTest --tests com.alondra1.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
+          "viewport": "390x844 dp at 3x (1170x2532 px), theme light, Settings > Background: mountains"
+        },
+        "dark": {
+          "files": {
+            "390": "android-lists-dark-390.png",
+            "780": "android-lists-dark-780.png"
+          },
+          "webp": {
+            "390": "android-lists-dark-390.webp",
+            "780": "android-lists-dark-780.webp"
+          },
+          "width": 780,
+          "height": 1688,
+          "sha256": "3cb1738b91d8bb77efa120ab23e2213432d5a7ad1966ed2e5dc881c96c459f98",
+          "original": {
+            "width": 1170,
+            "height": 2532,
+            "sha256": "2b788809580c917f0c1fc1c526d37998d419b8e0bc96ccff145d704198113d53"
+          },
+          "wallpaper": "mountains",
+          "wallpaperSha256": "f6b5f20c1edb2f299f0151e646a773f2ee60ccace4c3f5264b58a00912f0a925",
+          "dataset": "1",
+          "locale": "en-US",
+          "captured": "2026-11-30",
+          "source": "alondra1-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
+          "designSystem": "1.0.0",
+          "command": "./gradlew testDevDebugUnitTest --tests com.alondra1.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
+          "viewport": "390x844 dp at 3x (1170x2532 px), theme dark, Settings > Background: mountains"
+        }
+      }
     }
   }
 }

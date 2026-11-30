@@ -7,8 +7,7 @@
   <meta name="description" content="A calm personal to-do app for lists, reminders and daily planning. Works without an account on Windows, Android and the Web; sync is optional.">
   <link rel="canonical" href="{{SITE_URL}}/">
   {{ROBOTS_META}}
-  <meta name="theme-color" content="#FBF9FE">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="alternate" type="application/rss+xml" title="Alondra1 articles" href="/articles/feed.xml">
@@ -34,7 +33,7 @@
   {{HEADER}}
 
   <main id="main">
-    <!-- 1. Hero: personal tasks first, a real screenshot of the app -->
+    <!-- 1. Hero: personal tasks first, the real Android My Day capture -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="container hero-inner">
         <div class="hero-copy">
@@ -47,14 +46,13 @@
           {{HERO_NOTE}}
         </div>
         <div class="hero-visual">
-          <div class="hero-glow" aria-hidden="true"></div>
           {{HERO_SHOT}}
         </div>
       </div>
     </section>
 
-    <!-- 2. Core benefits and privacy -->
-    <section class="section section--compact benefits-section" aria-labelledby="benefits-title">
+    <!-- 2. Three benefits -->
+    <section class="section benefits-section" aria-labelledby="benefits-title">
       <div class="container">
         <h2 class="visually-hidden" id="benefits-title">Why Alondra1</h2>
         <ul class="benefits">
@@ -63,29 +61,32 @@
       </div>
     </section>
 
-    <!-- 3. Everyday use cases: interactive example lists (state stays in this page) -->
-    <section class="section section--tint uc-section" id="use-cases" aria-labelledby="uc-title">
+    <!-- 3. Use-case gallery: pages of whole cards; ticks stay in this browser session -->
+    <section class="section section--alt" id="use-cases" aria-labelledby="uc-title">
       <div class="container">
         <div class="section-head">
           <h2 id="uc-title">One app. Every part of your life.</h2>
           <p class="section-intro">From everyday shopping to your next big adventure. Tick a few tasks: nothing is sent anywhere.</p>
         </div>
-        <div class="uc-controls" hidden>
-          <p class="uc-hint" id="uc-hint"><span data-uc-position>1</span> of {{UC_COUNT}} examples</p>
-          <button class="uc-nav" type="button" data-uc="prev" aria-label="Previous examples" aria-controls="uc-viewport">{{ICON_CHEVRON_LEFT}}</button>
-          <button class="uc-nav" type="button" data-uc="next" aria-label="Next examples" aria-controls="uc-viewport">{{ICON_CHEVRON_RIGHT}}</button>
+        <div class="gallery" data-gallery>
+          <section class="gallery-viewport" id="uc-viewport" tabindex="0" aria-roledescription="carousel"
+               aria-label="Everyday examples, {{UC_COUNT}} lists. Use the arrow keys to change page.">
+            <ul class="gallery-track">
+              {{USE_CASES}}
+            </ul>
+          </section>
+          <div class="gallery-controls">
+            <button class="gallery-nav" type="button" data-gallery-prev aria-controls="uc-viewport" aria-label="Previous examples">{{ICON_CHEVRON_LEFT}}</button>
+            <div class="gallery-dots" data-gallery-dots></div>
+            <p class="gallery-status" data-gallery-status aria-live="polite"></p>
+            <button class="gallery-nav" type="button" data-gallery-next aria-controls="uc-viewport" aria-label="Next examples">{{ICON_CHEVRON_RIGHT}}</button>
+          </div>
         </div>
-        <section class="uc-viewport" id="uc-viewport" aria-labelledby="uc-region" aria-describedby="uc-hint" tabindex="0">
-          <h3 class="visually-hidden" id="uc-region">Everyday examples, {{UC_COUNT}} lists</h3>
-          <ul class="uc-track">
-            {{USE_CASES}}
-          </ul>
-        </section>
         <p class="section-more"><a href="/templates/">Browse all task templates</a></p>
       </div>
     </section>
 
-    <!-- 4. Real product feature demonstrations -->
+    <!-- 4. Core features with real captures -->
     <section class="section" id="features" aria-labelledby="features-title">
       <div class="container">
         <div class="section-head">
@@ -96,57 +97,62 @@
       </div>
     </section>
 
+    <!-- 5. Plan for me -->
     {{MAGIC_LISTS}}
 
     <!-- 6. Friends & Family -->
     {{FRIENDS_FAMILY}}
 
-    <!-- 7. Platform experience -->
-    <section class="section showcase-section" id="download" aria-labelledby="showcase-title">
+    <!-- 7. Platforms -->
+    <section class="section section--alt" id="platforms" aria-labelledby="platforms-title">
       <div class="container">
         <div class="section-head">
-          <h2 id="showcase-title">Your plans, wherever you are</h2>
-          <p class="section-intro">{{SHOWCASE_INTRO}}</p>
+          <h2 id="platforms-title">Your plans, wherever you are</h2>
+          <p class="section-intro">Use Alondra1 on Windows, on the Web and on Android. With a sync plan, the same tasks
+            appear on all of them.</p>
         </div>
-        <ul class="previews">
+        <ul class="card-grid card-grid--3">
           {{PLATFORM_PREVIEWS}}
         </ul>
-        <p class="previews-more">Mac and iPhone apps are in development. <a href="/downloads/">See all downloads</a></p>
+        <p class="platform-later">Mac and iPhone apps are in development. <a href="/downloads/">See all downloads</a></p>
       </div>
     </section>
 
-    <!-- 8. Pricing preview -->
-    <section class="section section--tint" id="pricing" aria-labelledby="pricing-title">
+    <!-- 8. Pricing -->
+    <section class="section" id="pricing" aria-labelledby="pricing-title">
       <div class="container">
         <div class="section-head">
           <h2 id="pricing-title">Free for everyday life. Sync when you want it.</h2>
-          <p class="section-intro">Your tasks are free on your devices. Paid plans add sync, cloud files and Plan for me.</p>
+          <p class="section-intro">Your tasks are free on your devices. Paid plans add sync, files on tasks and Plan for me.</p>
         </div>
-        <ul class="plan-preview">
-          {{PLAN_PREVIEW}}
+        <ul class="card-grid card-grid--4 plans">
+          {{PLAN_CARDS}}
         </ul>
         {{PRICE_NOTICE}}
-        <p class="section-more"><a href="/pricing/">Compare plans</a></p>
+        <p class="section-more"><a href="/pricing/">Compare plans in detail</a></p>
       </div>
     </section>
 
-    <!-- 9. FAQ preview -->
+    <!-- 9. Articles -->
+    {{ARTICLES}}
+
+    <!-- 10. FAQ -->
     <section class="section" id="faq" aria-labelledby="faq-title">
       <div class="container container--narrow">
         <div class="section-head">
-          <h2 id="faq-title">Questions</h2>
+          <h2 id="faq-title">Questions and answers</h2>
         </div>
         {{FAQ_PREVIEW}}
         <p class="section-more"><a href="/faq/">All questions</a></p>
       </div>
     </section>
 
-    <!-- 10. Final CTA -->
-    <section class="section final-cta" aria-labelledby="final-title">
+    <!-- 11. Closing call to action -->
+    <section class="section section--flush" aria-labelledby="final-title">
       <div class="container">
-        <div class="final-card">
-          <img src="/images/alondra1-logo-256.png" alt="" width="96" height="96" loading="lazy">
-          <h2 id="final-title">A calmer way to manage your everyday tasks.</h2>
+        <div class="closing card">
+          <h2 id="final-title">Start with today’s list.</h2>
+          <p>Free on Windows, Android and the Web. No account needed to begin.</p>
           <div class="cta-row cta-row--center">
             <a class="button button--primary button--lg" href="/downloads/" data-cta="get-app" data-section="final">Get App</a>
             {{DEMO_CTA_FINAL}}

@@ -91,23 +91,36 @@
       "includes": [
         "Tasks, lists, My Day, repeats and reminders",
         "Works offline",
-        "Files on tasks, kept on your device (Windows, Android)",
+        "Files on tasks, kept on this device",
         "Desktop extras in the Windows app"
       ],
-      "ctaKind": "get-app"
+      "ctaKind": "get-app",
+      "for": "Anyone who wants a calm to-do app on one device, without signing up.",
+      "excludes": [
+        "No sync between devices",
+        "No shared lists or Plan for me"
+      ],
+      "availability": "Available now in the test versions."
     },
     {
       "id": "free",
       "name": "Free",
       "price": "€0",
       "period": "",
-      "summary": "A free account. Shared lists are coming.",
+      "summary": "A free account for sharing lists.",
       "includes": [
         "Everything without an account",
         "Sign in with an email code, no password",
-        "Shared lists with friends and family (coming)"
+        "Shared lists, assignments and progress"
       ],
-      "ctaKind": "sign-in"
+      "ctaKind": "sign-in",
+      "for": "People who want to share lists with family and friends.",
+      "excludes": [
+        "No sync between your own devices",
+        "No files on tasks",
+        "No Plan for me"
+      ],
+      "availability": "Available now in the test versions."
     },
     {
       "id": "personal",
@@ -117,12 +130,17 @@
       "summary": "Your tasks on all your devices.",
       "includes": [
         "Everything in Free",
-        "Sync between your devices",
-        "Files on tasks in the cloud",
-        "Plan for me",
+        "Sync and backup between your devices",
+        "Files on tasks, synced",
+        "Plan for me (monthly allowance)",
         "Mail archive in the Windows app"
       ],
       "ctaKind": "demo",
+      "for": "One person who wants the same tasks on every device.",
+      "excludes": [
+        "Covers one person"
+      ],
+      "availability": "Planned price. Payments are not open: nothing can be bought yet.",
       "featured": true
     },
     {
@@ -131,13 +149,18 @@
       "price": "€25",
       "period": "per year",
       "summary": "Five people, one subscription.",
-      "extra": "5 members included. €5 a year for each additional member.",
+      "extra": "5 people included; up to 10 at €5 a year for each extra person.",
       "includes": [
-        "Everything in Personal, for each member",
-        "Private accounts: nobody sees another member's tasks",
-        "Shared spaces and lists (coming)"
+        "Everything in Personal, for each person",
+        "5 people included, up to 10",
+        "Private accounts: nobody sees another member's own tasks"
       ],
-      "ctaKind": "demo"
+      "ctaKind": "demo",
+      "for": "Households and friends: Personal for five people, each with a private account.",
+      "excludes": [
+        "For private use by households and friends"
+      ],
+      "availability": "Planned price. Payments are not open: nothing can be bought yet."
     }
   ],
   "platforms": [
@@ -200,117 +223,5 @@
       ]
     }
   ],
-  "priceNotice": "Planned prices. Payments are not open yet: nothing can be bought and nothing is charged. The introductory offer and the maximum group size are still being finalized.",
-  "planComparison": [
-    {
-      "id": "local",
-      "label": "Tasks, lists, reminders on your device",
-      "values": [
-        "Yes",
-        "Yes",
-        "Yes",
-        "Yes"
-      ]
-    },
-    {
-      "id": "account",
-      "label": "Account",
-      "values": [
-        "Not needed",
-        "Free account",
-        "Yes",
-        "One per member"
-      ]
-    },
-    {
-      "id": "sync",
-      "label": "Sync between devices",
-      "values": [
-        "—",
-        "—",
-        "Yes",
-        "Yes"
-      ]
-    },
-    {
-      "id": "sharing",
-      "label": "Shared lists",
-      "values": [
-        "—",
-        "Coming",
-        "Coming",
-        "Coming"
-      ]
-    },
-    {
-      "id": "members",
-      "label": "People",
-      "values": [
-        "1",
-        "1",
-        "1",
-        "5 included, +€5 a year each (maximum to be confirmed)"
-      ]
-    },
-    {
-      "id": "device-files",
-      "label": "Files on tasks, on your device",
-      "values": [
-        "Windows, Android",
-        "Windows, Android",
-        "Windows, Android",
-        "Windows, Android"
-      ]
-    },
-    {
-      "id": "cloud-files",
-      "label": "Files on tasks, in the cloud",
-      "values": [
-        "—",
-        "—",
-        "Yes",
-        "Yes"
-      ]
-    },
-    {
-      "id": "storage",
-      "label": "Cloud storage",
-      "values": [
-        "—",
-        "—",
-        "5 GB (to be confirmed)",
-        "15 GB shared (to be confirmed)"
-      ]
-    },
-    {
-      "id": "ai",
-      "label": "Plan for me",
-      "values": [
-        "—",
-        "Not included",
-        "Included, allowance to be confirmed",
-        "Included, shared allowance to be confirmed"
-      ]
-    },
-    {
-      "id": "archive",
-      "label": "Mail archive (Windows app)",
-      "values": [
-        "—",
-        "—",
-        "Within storage",
-        "Within storage"
-      ]
-    },
-    {
-      "id": "price",
-      "label": "Price, VAT included",
-      "values": [
-        "€0",
-        "€0",
-        "€10 a year",
-        "€25 a year"
-      ]
-    }
-  ]
+  "priceNotice": "Planned prices, yearly, VAT included, with an introductory first month for €1 on the paid plans. Payments are not open yet: in the test version nothing can be bought and nothing is charged."
 }

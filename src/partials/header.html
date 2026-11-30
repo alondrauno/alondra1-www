@@ -1,8 +1,8 @@
-  <!-- Header / navigation (shared by every public page) -->
+  <!-- Header (shared by every public page): logo | Features | Plans & Pricing | Downloads | theme | Sign in | Get App -->
   <header class="site-header" id="top">
     <div class="container header-inner">
       <a class="brand" href="{{BRAND_HREF}}" aria-label="Alondra1 home">
-        <img src="/images/alondra1-logo-96.png" alt="" width="36" height="36">
+        <img src="/images/alondra1-logo-96.png" alt="" width="32" height="32">
         <span>Alondra1</span>
       </a>
       <nav class="primary-nav" id="primary-nav" aria-label="Main">
@@ -10,18 +10,14 @@
           <li><a class="nav-link" href="/features/"{{CURRENT_FEATURES}}>Features</a></li>
           <li><a class="nav-link" href="/pricing/"{{CURRENT_PRICING}}>Plans &amp; Pricing</a></li>
           <li><a class="nav-link" href="/downloads/"{{CURRENT_DOWNLOADS}}>Downloads</a></li>
-          <li class="nav-item has-menu">
-            <button class="nav-link nav-menu-toggle{{RESOURCES_ACTIVE}}" type="button" aria-expanded="false" aria-controls="resources-menu">Resources<span class="nav-chevron" aria-hidden="true">{{ICON_CHEVRON_DOWN}}</span></button>
-            <ul class="nav-menu" id="resources-menu">
-              {{RESOURCES_LINKS}}
-            </ul>
-          </li>
         </ul>
-        <div class="nav-auth">
+        <div class="nav-extra">
+          {{THEME_SWITCH_MENU}}
           {{AUTH_MENU}}
         </div>
       </nav>
       <div class="header-actions">
+        {{THEME_SWITCH}}
         <div class="header-auth">
           {{AUTH_DESKTOP}}
         </div>

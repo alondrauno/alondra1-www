@@ -182,20 +182,23 @@ class RoutesAndNavigation(unittest.TestCase):
         self.assertNotIn('href="/test-information/"', faq)
         self.assertNotIn('href="/privacy/"', faq)
 
-    def test_header_has_resources_menu_and_one_sign_in(self):
-        nav = self.html[self.html.index('id="primary-nav"'):self.html.index("</nav>")]
-        for href in ("/features/", "/pricing/", "/downloads/", "/articles/", "/templates/", "/getting-started/", "/docs/",
-                     "/faq/", "/whats-new/"):
-            self.assertIn(f'href="{href}"', nav)
-        self.assertIn('aria-controls="resources-menu"', nav)
-        self.assertIn('aria-expanded="false"', nav)
+    def test_header_without_resources_menu_and_one_sign_in(self):
+        # §6: logo | Features | Plans & Pricing | Downloads | theme | Sign in | Get App; resources live in the footer.
+        header = self.html[self.html.index('<header class="site-header"'):self.html.index("</header>")]
+        nav = header[header.index('<ul class="nav-list">'):header.index("</ul>")]
+        self.assertEqual(re.findall(r'href="([^"]+)"', nav), ["/features/", "/pricing/", "/downloads/"])
+        self.assertNotIn("Resources", header)
+        self.assertNotIn("resources-menu", header)
+        actions = header[header.index('class="header-actions"'):]
+        self.assertLess(actions.index("theme-switch"), actions.index(">Sign in</a>"))
+        self.assertLess(actions.index(">Sign in</a>"), actions.index(">Get App</a>"))
         self.assertEqual(self.html.count(">Sign in</a>"), 2)  # desktop and the mobile menu: one control, two layouts
         self.assertNotIn(">Register<", self.html)
         self.assertNotIn(">Log in<", self.html)
 
     def test_current_page_is_marked(self):
         self.assertIn('href="/pricing/" aria-current="page"', page_html(self.out, "/pricing/"))
-        self.assertIn('href="/faq/" aria-current="page"', page_html(self.out, "/faq/"))
+        self.assertIn('href="/downloads/" aria-current="page"', page_html(self.out, "/downloads/"))
 
     def test_breadcrumbs_on_nested_pages(self):
         html = page_html(self.out, "/articles/plan-a-vacation/")
@@ -206,7 +209,7 @@ class RoutesAndNavigation(unittest.TestCase):
     def test_old_download_links_are_handed_over(self):
         main_js = (build.ROOT / "src" / "main.js").read_text(encoding="utf-8")
         self.assertIn('location.replace("/downloads/")', main_js)
-        self.assertIn('id="download"', self.html)
+        self.assertIn('href="/downloads/">See all downloads</a>', self.html)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -226,11 +229,13 @@ class Positioning(unittest.TestCase):
         self.assertIn("No account needed", hero)
 
     def test_home_section_order(self):
-        order = [s for s in self.page.order if s in ("benefits-section", "use-cases", "features", "plan-for-me",
-                                                      "friends-family", "download", "pricing", "faq")
-                 or (s or "").startswith("section section--compact benefits")]
-        ids = [s if not (s or "").startswith("section") else "benefits" for s in order]
-        self.assertEqual(ids, ["benefits", "use-cases", "features", "plan-for-me", "friends-family", "download", "pricing", "faq"])
+        # AL1-SPEC-0014 §7: hero, benefits, gallery, features, Plan for me, Friends & Family, platforms, pricing,
+        # articles, FAQ, closing call to action.
+        html = self.html
+        marks = ['class="hero"', "benefits-section", 'id="use-cases"', 'id="features"', 'id="plan-for-me"',
+                 'id="friends-family"', 'id="platforms"', 'id="pricing"', 'id="articles"', 'id="faq"', 'class="closing']
+        positions = [html.index(m) for m in marks]
+        self.assertEqual(positions, sorted(positions))
 
     def test_no_enterprise_or_business_anywhere(self):
         for path in self.cfg["routes"]:
@@ -238,18 +243,19 @@ class Positioning(unittest.TestCase):
             self.assertIsNone(re.search(r"\b(Enterprise|startup|business)\b", text, re.I), path)
 
     def test_desktop_extras_are_secondary_and_labelled(self):
-        self.assertIn("On Windows</strong>, the app\n  also includes Mail, Calendar, Notes and Contacts", self.html)
+        self.assertIn("The Windows app also includes\n  Mail, Calendar, Notes and Contacts as extras", self.html)
         features = page_html(self.out, "/features/")
         self.assertIn('id="desktop-extras"', features)
         self.assertIn("Not part of the mobile and Web apps", features)
 
-    def test_shared_lists_are_not_claimed_as_available(self):
-        for path in ("/", "/pricing/", "/features/", "/faq/"):
-            html = page_html(self.out, path) if path != "/" else self.html
-            text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
-            for m in re.finditer(r"[Ss]hared lists", text):
-                window = text[max(0, m.start() - 160):m.start() + 160]
-                self.assertRegex(window, r"coming|being built|being finalized|not available|later|planned|Planned|Coming", f"{path}: {window}")
+    def test_shared_lists_are_stated_truthfully(self):
+        # Shared lists exist on Windows, Android and the Web (free with an account); the group plan is planned.
+        text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.html))
+        self.assertIn("Shared lists work in the test versions on Windows, Android and the Web, free with an account", text)
+        self.assertIn("Friends & Family is a planned plan for five people", text.replace("&amp;", "&"))
+        for path in ("/", "/pricing/", "/faq/"):
+            page = page_html(self.out, path) if path != "/" else self.html
+            self.assertNotRegex(page, r"[Ss]hared lists[^.]{0,40}\(coming\)")
 
     def test_apple_platforms_not_implied(self):
         dl = page_html(self.out, "/downloads/")
@@ -284,8 +290,10 @@ class Pricing(unittest.TestCase):
         for pid, price in (("unregistered", "€0"), ("free", "€0"), ("personal", "€10"), ("family", "€25")):
             card = self.pricing[self.pricing.index(f'data-plan="{pid}"'):]
             self.assertIn(f'<p class="plan-price">{price}', card[:600])
-        self.assertIn("€5 a year for each additional member", self.pricing)
+            self.assertIn('class="plan-for"', card[:900])
+        self.assertIn("5 included, up to 10 (€5 a year each extra)", self.pricing)
         self.assertEqual(self.pricing.count("per year</span>"), 2)
+        self.assertNotIn("Most popular", self.pricing)  # no unverifiable claims
 
     def test_no_checkout_and_no_disabled_buttons(self):
         for path in ("/", "/pricing/"):
@@ -298,17 +306,22 @@ class Pricing(unittest.TestCase):
 
     def test_planned_price_notice_and_unconfirmed_limits(self):
         for html in (self.html, self.pricing):
-            self.assertIn("Planned prices. Payments are not open yet", html)
-        self.assertIn("maximum to be confirmed", self.pricing)
-        self.assertIn("5 GB (to be confirmed)", self.pricing)
-        self.assertNotRegex(self.pricing, r"€1\b|intro(ductory)? (month|offer) for", "intro offer is not shown as actionable")
+            self.assertIn("Payments are not open yet: in the test version nothing can be bought", html)
+        self.assertIn("amount to be confirmed", self.pricing)
+        self.assertIn("Monthly allowance, to be confirmed", self.pricing)
+        self.assertNotRegex(self.pricing, r"\b\d+ ?GB\b", "no storage quota is promised before it is approved")
+        self.assertNotRegex(self.pricing, r"(?i)buy now|checkout|subscribe now")
 
     def test_free_tiers_have_no_cloud_files_or_sync(self):
-        rows = {r["id"]: r["values"] for r in self.cfg["planComparison"]}
-        self.assertEqual(rows["cloud-files"][:2], ["—", "—"])
-        self.assertEqual(rows["sync"][:2], ["—", "—"])
+        rows = {r["id"]: r["cells"] for r in self.cfg["entitlements"]["rows"]}
+        self.assertEqual(rows["cloud-files"][1][0], "no")  # T18: a Free account cannot add files to tasks
+        self.assertEqual([c[0] for c in rows["sync"][:2]], ["no", "no"])
         bad = copy.deepcopy(self.cfg)
         bad["plans"][1]["includes"] = bad["plans"][1]["includes"] + ["Sync between your devices"]
+        with self.assertRaises(build.ConfigError):
+            build.validate_plans(bad)
+        bad = copy.deepcopy(self.cfg)
+        next(r for r in bad["entitlements"]["rows"] if r["id"] == "cloud-files")["cells"][1] = ["yes", "Yes"]
         with self.assertRaises(build.ConfigError):
             build.validate_plans(bad)
 
@@ -343,10 +356,19 @@ class PlatformsAndDownloads(unittest.TestCase):
         cls.dl = page_html(cls.out, "/downloads/")
 
     def test_screenshot_manifest_has_provenance_and_files(self):
-        for pid in ("windows", "web", "android"):
-            shot = self.cfg["screenshots"][pid]
-            for key in ("build", "captured", "fixture", "viewport", "alt"):
-                self.assertTrue(shot[key], f"{pid}.{key}")
+        # AL1-SPEC-0014 §9: paired captures only; each theme entry carries its provenance and checksum.
+        for sid, shot in self.cfg["screenshots"].items():
+            self.assertEqual(sorted(shot["themes"]), ["dark", "light"], sid)
+            for theme in shot["themes"].values():
+                for key in build.SHOT_FIELDS:
+                    self.assertTrue(theme[key], f"{sid}.{key}")
+        bad = json.loads(build.SCREENSHOTS.read_text(encoding="utf-8"))
+        bad["screenshots"]["web-myday"] = {"platform": "web", "screen": "My Day", "alt": "x", "themes": {"light": {}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "s.json"
+            path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(build.ConfigError):
+                build.load_screenshots(path)
         self.assertNotIn('data-concept="mobile-ui"', self.html, "no mockup phone UI")
 
     def test_images_have_alt_and_dimensions(self):
@@ -359,10 +381,11 @@ class PlatformsAndDownloads(unittest.TestCase):
         for anchor in ("windows", "web", "android"):
             self.assertIn(f'id="{anchor}"', self.dl)
         self.assertEqual(self.dl.count(">SHA-256 checksum</a>"), 2)
+        self.assertEqual(self.dl.count('data-testid="download-primary-action"'), 3)
         self.assertIn("not code-signed", self.dl)
         self.assertIn("Never turn off your security software", self.dl)
         self.assertIn('href="https://app.alondra1.dev/demo"', self.dl)
-        self.assertIn("Windows 10 or 11, 64-bit", self.dl)
+        self.assertIn("Windows 10 (version 2004 or later) or Windows 11, 64-bit", self.dl)
         self.assertIn("Android 10 or newer", self.dl)
 
     def test_platform_rules(self):
@@ -394,7 +417,8 @@ class UseCasesAndTemplates(unittest.TestCase):
     def test_use_cases(self):
         self.assertEqual(self.html.count('class="uc-card'), 14)
         self.assertEqual(len(re.findall(r'href="https://app\.alondra1\.dev/demo\?scenario=[a-z-]+"', self.html)), 14)
-        self.assertIn("data-uc-position", self.html)
+        self.assertIn("data-gallery-prev", self.html)
+        self.assertIn("data-gallery-dots", self.html)
 
     def test_templates_library(self):
         idx = page_html(self.out, "/templates/")
@@ -536,7 +560,10 @@ class ContentPages(unittest.TestCase):
             self.assertIn(f'href="/docs/{slug}/"', idx)
 
     def test_faq_preview_links_the_faq(self):
-        self.assertEqual(self.html.count('class="faq-item"'), 4)
+        # §7.9: an accordion of buttons with aria-expanded; the full FAQ covers sharing and devices too.
+        self.assertEqual(self.html.count('class="acc-button"'), 6)
+        self.assertEqual(self.html.count('aria-expanded="false" aria-controls="faq-'), 6)
+        self.assertNotIn("<details", self.html[self.html.index('id="faq"'):])
         self.assertIn('href="/faq/"', self.html)
 
     def test_feedback_warns_about_public_reports(self):
@@ -609,9 +636,11 @@ class PlanForMe(unittest.TestCase):
     def test_fixed_example_without_completed_tasks_or_model_calls(self):
         out, cfg, html, page = built(environment="dev")
         section = html[html.index('id="plan-for-me"'):html.index("</section>", html.index('id="plan-for-me"'))]
-        self.assertIn("Example, prepared in advance", section)
-        self.assertIn("Suggestions can be wrong", section)
-        self.assertNotIn("checked", section)
+        self.assertEqual(section.count('class="stage"'), 3)  # describe, review, edit and save (§7.4)
+        self.assertIn("prepared in advance", section)
+        self.assertIn("suggestions can be wrong", section)
+        self.assertIn("Needs an account", section)
+        self.assertNotIn("app-row--done", section)
         self.assertNotIn("/v1/planning", html)
         self.assertIn('href="/docs/plan-for-me/"', section)
 
@@ -667,7 +696,7 @@ class EnvironmentVariants(unittest.TestCase):
 
     def test_prod_has_no_available_platforms_yet(self):
         self.assertTrue(all(p["status"] != "available" for p in self.prod_cfg["platforms"]))
-        self.assertNotIn("No account needed", self.prod_page.title + self.prod[:self.prod.index("</main>")].split('class="hero"')[1][:2000])
+        self.assertNotIn('class="hero-note"', self.prod)
 
     def test_cli_builds_both_variants(self):
         out = Path(tempfile.mkdtemp()) / "dist"
@@ -769,3 +798,90 @@ class ServingConfig(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# AL1-SPEC-0014: design tokens (T01, T02, L01, L15, L22)
+# ---------------------------------------------------------------------------------------------------------------
+
+import sys  # noqa: E402
+
+sys.path.insert(0, str(build.ROOT / "tools"))
+import design_lint  # noqa: E402
+
+
+class DesignTokens(unittest.TestCase):
+    colors = json.loads((build.DESIGN / "tokens" / "colors.json").read_text(encoding="utf-8"))
+
+    def test_restored_palette_is_the_approved_windows_set(self):
+        # T01 / D-015: the first landing's Windows tokens (www 8ac3c27, windows Themes/Light.xaml and Dark.xaml).
+        c = self.colors["color"]
+        expected = {"page": ("#F6F4FA", "#16151F"), "surface": ("#FFFFFF", "#1E1D2A"), "text": ("#2A2940", "#ECEBF5"),
+                    "text-muted": ("#5F5E7A", "#A4A3BE"), "border": ("#E2DFEE", "#33324A"), "link": ("#55569E", "#BEBFF2"),
+                    "brand": ("#6C6DB0", "#6C6DB0"), "brand-hover": ("#56579A", "#7E7FC2"), "warm": ("#F1C2AA", "#F4CDB9")}
+        for name, (light, dark) in expected.items():
+            self.assertEqual((c[name]["light"], c[name]["dark"]), (light, dark), name)
+            self.assertEqual(c[name]["status"], "approved", name)
+        self.assertNotIn("#55518F", json.dumps(self.colors), "the retired logo palette must not come back")
+
+    def test_generated_css_carries_every_token_for_both_themes(self):
+        css = build.token_css()
+        for name, value in self.colors["color"].items():
+            self.assertIn(f"--{name}: {value['light']};", css)
+            self.assertIn(f"--{name}: {value['dark']};", css)
+        self.assertIn('[data-theme="dark"]', css)
+        self.assertIn("prefers-color-scheme: dark", css)
+
+    def test_stylesheet_uses_tokens_only(self):
+        self.assertEqual(design_lint.violations(build.STATIC.joinpath("styles.css").read_text(encoding="utf-8")), [])
+
+    def test_unauthorized_color_gradient_or_font_is_rejected(self):
+        # T02: a disposable fixture, never the real stylesheet.
+        for bad in (".x { color: #55518F; }", ".x { background: linear-gradient(red, blue); }",
+                    ".x { color: rgb(1 2 3); }", ".x { font-family: Inter; }", "@import url(x.css);", ".x { color: white; }"):
+            self.assertTrue(design_lint.violations(bad), bad)
+        self.assertEqual(design_lint.violations(".device { background: #1B1A24; } /* #000 in a comment */"), [])
+
+    def test_contrast_in_both_themes(self):
+        self.assertEqual(design_lint.contrast_problems(self.colors), [])
+        broken = copy.deepcopy(self.colors)
+        broken["color"]["text-muted"]["light"] = "#B0B0B0"
+        self.assertTrue(design_lint.contrast_problems(broken))
+
+    def test_pinned_version(self):
+        self.assertEqual(design_lint.pinned_problems(), [])
+        self.assertEqual(build.design_version(), self.colors["$version"])
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# AL1-SPEC-0014 T35: the local gate refuses missing, stale, failed and mismatched reports
+# ---------------------------------------------------------------------------------------------------------------
+
+import quality_gate  # noqa: E402  (tools/ is on sys.path above)
+
+
+class QualityGate(unittest.TestCase):
+    good = {"tree": "a" * 40, "configHash": "c1", "designSystem": "1.0.0", "status": "passed",
+            "checks": [{"name": "layout", "required": True, "status": "passed"},
+                       {"name": "visual comparison", "required": False, "status": "not_run"}]}
+
+    def test_a_matching_passing_report_is_accepted(self):
+        self.assertEqual(quality_gate.problems_with(self.good, "a" * 40, "c1", "1.0.0"), [])
+
+    def test_refusals(self):
+        cases = {
+            "missing": (None, "a" * 40, "c1", "1.0.0"),
+            "stale tree": (self.good, "b" * 40, "c1", "1.0.0"),
+            "changed test configuration": (self.good, "a" * 40, "c2", "1.0.0"),
+            "changed design system": (self.good, "a" * 40, "c1", "1.1.0"),
+            "failed": ({**self.good, "status": "failed"}, "a" * 40, "c1", "1.0.0"),
+            "skipped required check": ({**self.good, "checks": [{"name": "a11y", "required": True, "status": "not_run"}]},
+                                       "a" * 40, "c1", "1.0.0"),
+        }
+        for name, args in cases.items():
+            self.assertTrue(quality_gate.problems_with(*args), name)
+
+    def test_ui_paths_cover_styles_tokens_and_tests(self):
+        for path in ("src/styles.css", "design/tokens/colors.json", "tests/ui/layout.spec.ts", "public/images/x.png",
+                     "playwright.config.ts", "config/site.json"):
+            self.assertTrue(path.startswith(quality_gate.UI_PATHS), path)

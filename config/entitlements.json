@@ -1,0 +1,282 @@
+{
+  "$comment": "Presentation contract for Plans & Pricing (AL1-SPEC-0014 §7.7). Derived from the backend billing catalog; never a promise of unconfirmed quotas. Status per cell: yes, no, partial, tbc (to be confirmed). Update it when the catalog changes.",
+  "source": {
+    "catalog": "alondra1-backend internal/billing/billing.go Catalog @ 2b3d3ce (policy version 3, decision D-005)",
+    "planning": "alondra1-backend internal/planning/store.go default allowances (provisional; admin-adjustable)",
+    "sharing": "alondra1-backend internal/sharedlists @ 383c1f0; clients: windows 7906524, android 7b1b70a, web 8369b34",
+    "attachments": "todo.attachments entitlement (Personal, Friends & Family); web 768832a gates Free accounts",
+    "checked": "2026-11-29"
+  },
+  "plans": [
+    "unregistered",
+    "free",
+    "personal",
+    "family"
+  ],
+  "rows": [
+    {
+      "id": "account",
+      "label": "Account",
+      "cells": [
+        [
+          "no",
+          "Not needed"
+        ],
+        [
+          "yes",
+          "Free account"
+        ],
+        [
+          "yes",
+          "Yes"
+        ],
+        [
+          "yes",
+          "One per person"
+        ]
+      ]
+    },
+    {
+      "id": "local",
+      "label": "Tasks, lists, My Day, repeats and reminders on your device",
+      "cells": [
+        [
+          "yes",
+          "Yes"
+        ],
+        [
+          "yes",
+          "Yes"
+        ],
+        [
+          "yes",
+          "Yes"
+        ],
+        [
+          "yes",
+          "Yes"
+        ]
+      ]
+    },
+    {
+      "id": "sharing",
+      "label": "Shared lists, assignments and progress",
+      "cells": [
+        [
+          "no",
+          "Needs an account"
+        ],
+        [
+          "yes",
+          "Yes"
+        ],
+        [
+          "yes",
+          "Yes"
+        ],
+        [
+          "yes",
+          "Yes"
+        ]
+      ]
+    },
+    {
+      "id": "sync",
+      "label": "Sync and backup between your devices",
+      "cells": [
+        [
+          "no",
+          "No"
+        ],
+        [
+          "no",
+          "No"
+        ],
+        [
+          "yes",
+          "Yes"
+        ],
+        [
+          "yes",
+          "Yes"
+        ]
+      ]
+    },
+    {
+      "id": "cloud-files",
+      "label": "Files on tasks",
+      "cells": [
+        [
+          "partial",
+          "On this device only"
+        ],
+        [
+          "no",
+          "No"
+        ],
+        [
+          "yes",
+          "Yes, synced"
+        ],
+        [
+          "yes",
+          "Yes, synced"
+        ]
+      ]
+    },
+    {
+      "id": "storage",
+      "label": "Cloud storage",
+      "cells": [
+        [
+          "no",
+          "No"
+        ],
+        [
+          "no",
+          "No"
+        ],
+        [
+          "tbc",
+          "Included, amount to be confirmed"
+        ],
+        [
+          "tbc",
+          "Shared, amount to be confirmed"
+        ]
+      ]
+    },
+    {
+      "id": "ai",
+      "label": "Plan for me",
+      "cells": [
+        [
+          "no",
+          "No"
+        ],
+        [
+          "no",
+          "No"
+        ],
+        [
+          "tbc",
+          "Monthly allowance, to be confirmed"
+        ],
+        [
+          "tbc",
+          "Monthly allowance, to be confirmed"
+        ]
+      ]
+    },
+    {
+      "id": "archive",
+      "label": "Mail archive (Windows app)",
+      "cells": [
+        [
+          "no",
+          "No"
+        ],
+        [
+          "no",
+          "No"
+        ],
+        [
+          "yes",
+          "Yes"
+        ],
+        [
+          "yes",
+          "Yes"
+        ]
+      ]
+    },
+    {
+      "id": "people",
+      "label": "People",
+      "cells": [
+        [
+          "yes",
+          "1"
+        ],
+        [
+          "yes",
+          "1"
+        ],
+        [
+          "yes",
+          "1"
+        ],
+        [
+          "yes",
+          "5 included, up to 10 (€5 a year each extra)"
+        ]
+      ]
+    },
+    {
+      "id": "price",
+      "label": "Price, yearly, VAT included",
+      "cells": [
+        [
+          "yes",
+          "€0"
+        ],
+        [
+          "yes",
+          "€0"
+        ],
+        [
+          "yes",
+          "€10"
+        ],
+        [
+          "yes",
+          "€25"
+        ]
+      ]
+    },
+    {
+      "id": "intro",
+      "label": "Introductory first month",
+      "cells": [
+        [
+          "no",
+          "—"
+        ],
+        [
+          "no",
+          "—"
+        ],
+        [
+          "yes",
+          "€1"
+        ],
+        [
+          "yes",
+          "€1"
+        ]
+      ]
+    },
+    {
+      "id": "buy",
+      "label": "Can be bought today",
+      "cells": [
+        [
+          "yes",
+          "Nothing to buy"
+        ],
+        [
+          "yes",
+          "Nothing to buy"
+        ],
+        [
+          "no",
+          "Not yet: payments not open"
+        ],
+        [
+          "no",
+          "Not yet: payments not open"
+        ]
+      ]
+    }
+  ]
+}

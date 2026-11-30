@@ -1,0 +1,228 @@
+import { expect, test } from "@playwright/test";
+import { THEMES, settle, useTheme } from "./helpers";
+
+// Functional behavior in Chromium, Firefox and WebKit (AL1-SPEC-0014 §12).
+const TOKENS = { light: { page: "rgb(246, 244, 250)", text: "rgb(42, 41, 64)" }, dark: { page: "rgb(22, 21, 31)", text: "rgb(236, 235, 245)" } };
+
+test("T26 Light, Dark and System set the approved tokens", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  for (const [choice, expected] of [["dark", "dark"], ["light", "light"], ["system", "light"]] as const) {
+    await page.locator(`.header-actions [data-theme-choice="${choice}"]`).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", expected);
+    await expect(page.locator(`.header-actions [data-theme-choice="${choice}"]`)).toHaveAttribute("aria-pressed", "true");
+    const css = await page.evaluate(() => ({ page: getComputedStyle(document.body).backgroundColor, text: getComputedStyle(document.body).color,
+      scheme: getComputedStyle(document.documentElement).colorScheme }));
+    expect(css.page).toBe(TOKENS[expected].page);
+    expect(css.text).toBe(TOKENS[expected].text);
+    expect(css.scheme).toContain(expected);
+  }
+});
+
+test("T27 the choice persists across pages, reloads and new tabs, without an account", async ({ page, context }) => {
+  await page.goto("/");
+  await page.locator('.header-actions [data-theme-choice="dark"]').click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.goto("/pricing/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const other = await context.newPage();
+  await other.goto("/downloads/");
+  await expect(other.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect(await page.evaluate(() => document.cookie)).toBe("");
+});
+
+test("T28 System follows the operating system; a manual choice does not", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.locator('.header-actions [data-theme-choice="light"]').click();
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
+test("T29 the theme is set before the body is painted, and blocked storage falls back to System", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as any).__themeAtBody = "unset";
+    new MutationObserver((_m, obs) => {
+      if (document.body) { (window as any).__themeAtBody = document.documentElement.getAttribute("data-theme"); obs.disconnect(); }
+    }).observe(document, { childList: true, subtree: true });
+    Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } });
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  expect(await page.evaluate(() => (window as any).__themeAtBody)).toBe("dark");
+  await page.locator('.header-actions [data-theme-choice="light"]').click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(errors).toEqual([]);
+});
+
+test("T30 switching theme keeps the page, scroll position, gallery page and layout", async ({ page }) => {
+  // Reduced motion: scrolling is instant, so "before" is a settled position (Firefox smooth-scrolls otherwise).
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.locator("[data-gallery-next]").click();
+  await page.locator("[data-gallery-next]").click();
+  const before = await page.evaluate(() => ({ h: document.documentElement.scrollHeight, y: window.scrollY,
+    first: document.querySelector(".uc-card:not([inert])")!.getAttribute("data-scenario") }));
+  let navigations = 0;
+  page.on("framenavigated", () => navigations++);
+  // Click without the test runner scrolling anything (the header is sticky and always on screen).
+  await page.evaluate(() => (document.querySelector('.header-actions [data-theme-choice="dark"]') as HTMLElement).click());
+  const after = await page.evaluate(() => ({ h: document.documentElement.scrollHeight, y: window.scrollY,
+    first: document.querySelector(".uc-card:not([inert])")!.getAttribute("data-scenario") }));
+  expect(after).toEqual(before);
+  expect(navigations).toBe(0);
+});
+
+test("T31 only the active theme's screenshots are downloaded", async ({ page }) => {
+  for (const theme of THEMES) {
+    const requested: string[] = [];
+    page.removeAllListeners("request");
+    page.on("request", (r) => { if (r.url().includes("/images/") && /-(light|dark)-/.test(r.url())) requested.push(r.url()); });
+    await useTheme(page, theme);
+    await page.goto("/");
+    await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 30)); } });
+    await settle(page);
+    const other = theme === "light" ? "-dark-" : "-light-";
+    expect(requested.filter((u) => u.includes(other)), `${theme}: other theme downloaded`).toEqual([]);
+  }
+});
+
+test("T09/T10 gallery: arrows, dots, keys and swipe; nothing moves by itself", async ({ page }) => {
+  await page.goto("/");
+  const first = () => page.locator(".uc-card:not([inert])").first().getAttribute("data-scenario");
+  await expect(page.locator("[data-gallery-prev]")).toBeDisabled();
+  const start = await first();
+  await page.waitForTimeout(3000);
+  expect(await first()).toBe(start); // no auto-rotation
+  await page.locator(".gallery-viewport").focus();
+  await page.keyboard.press("ArrowRight");
+  expect(await first()).not.toBe(start);
+  await page.keyboard.press("End");
+  await expect(page.locator("[data-gallery-next]")).toBeDisabled();
+  await page.keyboard.press("Home");
+  expect(await first()).toBe(start);
+  await page.locator(".gallery-dot").nth(2).click();
+  await expect(page.locator(".gallery-dot").nth(2)).toHaveAttribute("aria-current", "true");
+  // Swipe left with a touch pointer moves forward.
+  const box = (await page.locator(".gallery-viewport").boundingBox())!;
+  await page.locator(".gallery-viewport").dispatchEvent("pointerdown", { pointerType: "touch", clientX: box.x + 300, clientY: box.y + 100 });
+  await page.locator(".gallery-viewport").dispatchEvent("pointerup", { pointerType: "touch", clientX: box.x + 100, clientY: box.y + 110 });
+  await expect(page.locator(".gallery-dot").nth(3)).toHaveAttribute("aria-current", "true");
+});
+
+test("T10 reduced motion: pages change without animation", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const duration = await page.locator(".gallery-track").evaluate((e) => getComputedStyle(e).transitionDuration);
+  expect(["0s", "0s, 0s"]).toContain(duration);
+});
+
+test("T11 ticks update progress and survive navigating away and back", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator('.uc-card[data-scenario="shopping"]');
+  await card.getByText("Coffee beans").click();
+  await expect(card.locator("[data-count]")).toHaveText("3 of 5 done");
+  await page.goto("/pricing/");
+  await page.goBack();
+  await expect(card.locator("[data-count]")).toHaveText("3 of 5 done");
+  await expect(card.locator('input[data-task]').nth(2)).toBeChecked();
+});
+
+test("T12 Try this list opens the matching demo list; the page makes no external or AI requests", async ({ page }) => {
+  const external: string[] = [];
+  page.on("request", (r) => { if (!r.url().startsWith("http://127.0.0.1:8091")) external.push(r.url()); });
+  await page.goto("/", { waitUntil: "load" });
+  await page.waitForTimeout(500);
+  const links = await page.locator("[data-scenario-cta]").evaluateAll((a) => a.map((x) => [x.getAttribute("data-scenario-cta"), (x as HTMLAnchorElement).href]));
+  expect(links).toHaveLength(14);
+  for (const [id, href] of links) expect(href).toContain(`scenario=${id}`);
+  await page.locator('.uc-card[data-scenario="shopping"]').getByText("Coffee beans").click();
+  expect(external).toEqual([]);
+});
+
+test("T14 Plan for me example is prepared and marked as such; no request is made", async ({ page }) => {
+  const calls: string[] = [];
+  page.on("request", (r) => { if (/planning|plan-for-me|\/v1\//.test(r.url())) calls.push(r.url()); });
+  await page.goto("/#plan-for-me");
+  const section = page.locator("#plan-for-me");
+  await expect(section.locator(".stage")).toHaveCount(3);
+  await expect(section).toContainText("prepared in advance");
+  await expect(section).toContainText("Needs an account");
+  await expect(section).toContainText("suggestions can be wrong");
+  expect(calls).toEqual([]);
+});
+
+test("T15 Friends & Family: shared lists available, group plan planned, privacy stated", async ({ page }) => {
+  await page.goto("/#friends-family");
+  const section = page.locator("#friends-family");
+  await expect(section).toContainText("Shared lists work in the test versions");
+  await expect(section).toContainText("planned plan for five people at €25 a year");
+  await expect(section).toContainText("never gives anyone access to another member's own tasks");
+  await expect(section).toContainText("Payments are not open yet");
+});
+
+test("T19 no purchase path: plan buttons lead to the app, sign-in or the demo", async ({ page }) => {
+  for (const route of ["/", "/pricing/"]) {
+    await page.goto(route);
+    const hrefs = await page.locator(".plans a").evaluateAll((a) => a.map((x) => (x as HTMLAnchorElement).href));
+    expect(hrefs.length).toBe(4);
+    for (const href of hrefs) expect(href).toMatch(/\/downloads\/$|\/auth$|\/demo/);
+    await expect(page.locator("body")).not.toContainText(/buy now|checkout|subscribe now/i);
+  }
+});
+
+test("T24 FAQ accordion works with pointer and keyboard", async ({ page }) => {
+  await page.goto("/#faq");
+  const button = page.locator("#faq .acc-button").first();
+  const panel = page.locator("#" + (await button.getAttribute("aria-controls")));
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(panel).toBeHidden();
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(panel).toBeVisible();
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("Space");
+  await expect(panel).toBeVisible();
+});
+
+test("T25 closing call to action: Get App and Try the demo work", async ({ page }) => {
+  await page.goto("/");
+  const closing = page.locator(".closing");
+  await expect(closing.getByRole("link", { name: "Get App" })).toHaveAttribute("href", "/downloads/");
+  await expect(closing.getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", /\/demo/);
+});
+
+test("T05 footer: 15 links in three groups, each opens a page", async ({ page, request }) => {
+  await page.goto("/");
+  const groups = page.locator(".site-footer .footer-group");
+  await expect(groups).toHaveCount(3);
+  const hrefs = await page.locator(".site-footer .footer-group a").evaluateAll((a) => a.map((x) => x.getAttribute("href")!));
+  expect(hrefs).toHaveLength(15);
+  for (const href of hrefs) {
+    if (!href.startsWith("/")) continue;
+    expect((await request.get(href)).status(), href).toBe(200);
+  }
+});
+
+test("T23 the home page promotes only published articles", async ({ page }) => {
+  await page.goto("/");
+  const cards = page.locator("#articles .article-card");
+  const n = await cards.count();
+  expect(n).toBeLessThanOrEqual(3);
+  for (let i = 0; i < n; i++) {
+    const href = await cards.nth(i).locator("a").first().getAttribute("href");
+    await page.goto(href!);
+    await expect(page.locator(".badge--review")).toHaveCount(0);
+    await page.goBack();
+  }
+  if (n === 0) await expect(page.locator("#articles").getByRole("link", { name: /articles/i })).toBeVisible();
+});
