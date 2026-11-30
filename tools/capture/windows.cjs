@@ -27,7 +27,8 @@ function todoDocument() {
     return {
       id: id(), listId, title: t.title, notes: "", completed: !!t.done, important: !!t.important, position,
       createdUtc: created, modifiedUtc: created, completedUtc: t.done ? created : undefined,
-      dueDate: t.due !== undefined ? day(t.due) : undefined, myDayDate: myDay ? day(0) : undefined,
+      // A repeating task without a date is due today, as the app makes it when Repeat is chosen.
+      dueDate: t.due !== undefined ? day(t.due) : t.repeat ? day(0) : undefined, myDayDate: myDay ? day(0) : undefined,
       recurrence: t.repeat === "weekly" ? { frequency: "Weekly", interval: 1, daysOfWeek: [] } : undefined,
       subtasks: (t.steps || []).map((s) => ({ id: id(), title: s, completed: false })),
       reminders: [], attachments: [],
