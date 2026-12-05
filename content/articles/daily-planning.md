@@ -8,7 +8,7 @@ tags: [my-day, planning, routine]
 status: review
 publishedAt: 2026-11-29
 updatedAt: 2026-11-29
-author: Alondra1
+author: Hey Genda
 relatedArticleIds: [a02, a12]
 templateIds: [todays-priorities, morning-routine]
 ---
@@ -19,7 +19,7 @@ trick is to keep both, but look at only one of them in the morning.
 ## Keep a long list and a short list
 
 Your long list is every list you have: groceries, repairs, birthdays, the book you want to read. Your short list is
-today. In Alondra1 that short list is **My Day**. It starts empty every morning, and you choose what goes in it.
+today. In Hey Genda that short list is **My Day**. It starts empty every morning, and you choose what goes in it.
 
 ## Choose three to five things
 

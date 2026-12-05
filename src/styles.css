@@ -1,4 +1,4 @@
-/* Alondra1 public website (AL1-SPEC-0014).
+/* Hey Genda public website (AL1-SPEC-0014).
    Colors come only from the design-system tokens (design/tokens/colors.json, version in design/DESIGN_SYSTEM_VERSION):
    build.py generates the light and dark custom properties from that file and puts them before this stylesheet.
    This file uses var(--…) for every color; tests/test_site.py fails on any other color literal or gradient

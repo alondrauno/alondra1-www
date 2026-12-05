@@ -2,13 +2,13 @@
 id: a09
 slug: family-shopping-list
 title: Running a family shopping list
-description: How households can keep one shopping list going, and what shared lists in Alondra1 will add.
+description: How households can keep one shopping list going, and what shared lists in Hey Genda will add.
 category: home
 tags: [family, shopping, sharing]
 status: review
 publishedAt: 2026-11-29
 updatedAt: 2026-11-29
-author: Alondra1
+author: Hey Genda
 relatedArticleIds: [a03, a06]
 templateIds: [weekly-groceries, shared-errands]
 ---
@@ -35,9 +35,9 @@ left unticked waits for the next trip.
 
 Once a week, choose dinners together and add the ingredients. Children who chose a meal are more likely to eat it.
 
-## Where Alondra1 is today
+## Where Hey Genda is today
 
-Shared lists, where several people add to and tick off the same list, are being built for Alondra1 and are **not
+Shared lists, where several people add to and tick off the same list, are being built for Hey Genda and are **not
 available yet**. Today, each person's lists are private to their own account. Until sharing arrives, one person can
 keep the family list and others can send additions by message.
 

@@ -1,4 +1,4 @@
-"""Content for the Alondra1 public site: a safe Markdown subset, front matter, and validated content loaders.
+"""Content for the Hey Genda public site: a safe Markdown subset, front matter, and validated content loaders.
 
 Standard library only. Used by build.py. Nothing here executes content: every character of Markdown text is
 HTML-escaped, raw HTML is never passed through, links are limited to https, mailto, site paths and anchors, and
@@ -24,7 +24,7 @@ ARTICLE_CATEGORIES = {
     "home": "Home and family",
     "study": "Study",
     "events": "Events and celebrations",
-    "using-alondra1": "Using Alondra1",
+    "using-heygenda": "Using Hey Genda",
 }
 ARTICLE_STATUSES = ("draft", "review", "published")
 TEMPLATE_CATEGORIES = {

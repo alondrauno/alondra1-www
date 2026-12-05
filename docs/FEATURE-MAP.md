@@ -1,6 +1,6 @@
-# Feature map: alondra1.com public website
+# Feature map: heygenda.com public website
 
-Every capability and atomic feature of the public website (home page, product pages, resources and company pages; readiness spec AL1-SPEC-0013), with the file that implements it and the test that enforces it. Use it to plan a change without reading the source. Product features of the apps are mapped in their own repositories ([Windows](https://github.com/alondrauno/alondra1-windows/blob/main/docs/FEATURE-MAP.md), [Android](https://github.com/alondrauno/alondra1-android/blob/main/docs/FEATURE-MAP.md), [backend and parity table](https://github.com/alondrauno/alondra1-backend/blob/main/docs/FEATURE-MAP.md)).
+Every capability and atomic feature of the public website (home page, product pages, resources and company pages; readiness spec AL1-SPEC-0013), with the file that implements it and the test that enforces it. Use it to plan a change without reading the source. Product features of the apps are mapped in their own repositories ([Windows](https://github.com/alondrauno/heygenda-windows/blob/main/docs/FEATURE-MAP.md), [Android](https://github.com/alondrauno/heygenda-android/blob/main/docs/FEATURE-MAP.md), [backend and parity table](https://github.com/alondrauno/heygenda-backend/blob/main/docs/FEATURE-MAP.md)).
 
 **Status:** **Done**: implemented and tested. **Waiting**: built, but hidden or disabled until the owner sets a value ([LAUNCH.md](LAUNCH.md)). **Gap**: not built.
 
@@ -30,7 +30,7 @@ Tests are in `tests/` (`python -m unittest discover -s tests -t .`), run by CI a
 | PAGE-AI-01 | Plan for me with a fixed example labelled "Example, prepared in advance"; no model call from the site | Done | |
 | PAGE-FF-01 | Friends & Family: private accounts per member; shared lists labelled "not available yet" | Done | |
 | PAGE-FAQ-01 | Four FAQ items on the home page, linking the full FAQ | Done | |
-| PAGE-ENV-01 | One image with a dev and a prod variant, chosen by `ALONDRA1_ENVIRONMENT`; refuses to start otherwise | Done | Container smoke test in CI. |
+| PAGE-ENV-01 | One image with a dev and a prod variant, chosen by `HEYGENDA_ENVIRONMENT`; refuses to start otherwise | Done | Container smoke test in CI. |
 | PAGE-ENV-02 | dev: compact "Test version" notice linking `/test-information/`, `noindex` on every page, `robots.txt` Disallow, no sitemap, `X-Robots-Tag`, no analytics | Done | |
 | PAGE-ENV-03 | prod never links a dev host and has no test notice or test page | Done | Test-enforced. |
 | PAGE-SEO-02 | Canonical URL, Open Graph, breadcrumbs with `BreadcrumbList` JSON-LD on nested pages, `Article` JSON-LD, sitemap of every public route (prod) | Done | JSON-LD is data, not script; CSP stays without `unsafe-inline`. |
@@ -104,9 +104,9 @@ Tests are in `tests/` (`python -m unittest discover -s tests -t .`), run by CI a
 | OPS-SRV-01 | Unprivileged nginx on port 8080, `/healthz`, security headers, caching | Done | |
 | OPS-IMG-01 | Docker image runs the tests before it builds | Done | |
 | OPS-CI-01 | CI: tests, build, html-validate, link check, container smoke test, gitleaks | Done | |
-| OPS-DEP-01 | Release on push to `main`: image by commit, SBOM, provenance, Trivy, cosign; dispatched to alondra1-infra (dev automatic, prod approved) | Done | `release.yml`; no deployment credentials here. |
+| OPS-DEP-01 | Release on push to `main`: image by commit, SBOM, provenance, Trivy, cosign; dispatched to heygenda-infra (dev automatic, prod approved) | Done | `release.yml`; no deployment credentials here. |
 | OPS-DEP-02 | Deployed Compose file: read-only, non-root, no capabilities, `127.0.0.1:8080` behind the edge connector | Done | `compose.yaml`. |
-| OPS-DEP-03 | No shared-landing deployment | Done | Cleanup there after cutover (alondra1-infra). |
+| OPS-DEP-03 | No shared-landing deployment | Done | Cleanup there after cutover (heygenda-infra). |
 
 ## Recipes
 

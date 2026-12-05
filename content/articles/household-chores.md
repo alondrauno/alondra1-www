@@ -8,7 +8,7 @@ tags: [home, chores, repeating]
 status: review
 publishedAt: 2026-11-29
 updatedAt: 2026-11-29
-author: Alondra1
+author: Hey Genda
 relatedArticleIds: [a11, a09]
 templateIds: [household-chores, weekend-cleaning]
 ---
@@ -40,7 +40,7 @@ Each morning, add one or two chores to My Day. Fifteen minutes a day is easier t
 ## Split chores fairly
 
 If you share a home, decide who does what. A simple approach is to give each chore an owner for a month and rotate.
-Shared lists with assignments are being built for Alondra1 and are not available yet; meanwhile each person can keep
+Shared lists with assignments are being built for Hey Genda and are not available yet; meanwhile each person can keep
 their own chores list.
 
 ## Keep a seasonal list too

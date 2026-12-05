@@ -1,4 +1,4 @@
-"""Tests for the Alondra1 public website: content rules and checks on the built HTML.
+"""Tests for the Hey Genda public website: content rules and checks on the built HTML.
 
 Organised by the readiness spec's verification matrix (AL1-SPEC-0013 §20) where a test can decide it automatically.
 
@@ -93,7 +93,7 @@ COMPLETE_LEGAL = {
 
 
 def legal_file(data):
-    path = Path(tempfile.mkdtemp(prefix="alondra1-legal-")) / "legal.json"
+    path = Path(tempfile.mkdtemp(prefix="heygenda-legal-")) / "legal.json"
     path.write_text(json.dumps(data), encoding="utf-8")
     return path
 
@@ -104,7 +104,7 @@ _CACHE = {}
 def built(env=None, environment=None, legal=None):
     key = (json.dumps(env or {}, sort_keys=True), environment, json.dumps(legal, sort_keys=True))
     if key not in _CACHE:
-        out = Path(tempfile.mkdtemp(prefix="alondra1-www-")) / "dist"
+        out = Path(tempfile.mkdtemp(prefix="heygenda-www-")) / "dist"
         cfg = build.build(out, env=env or {}, year=2026, environment=environment, today=TODAY,
                           **({"legal_path": legal_file(legal)} if legal is not None else {}))
         _CACHE[key] = (out, cfg)
@@ -122,7 +122,7 @@ def page_html(out, path):
 # ---------------------------------------------------------------------------------------------------------------
 
 FOOTER_ITEMS = ["Features", "Plans & Pricing", "Downloads", "Try the demo", "What's new", "Articles", "Task templates",
-                "Getting started", "Documentation", "FAQ", "About Alondra1", "Contact", "Feedback", "Privacy", "Terms"]
+                "Getting started", "Documentation", "FAQ", "About Hey Genda", "Contact", "Feedback", "Privacy", "Terms"]
 
 
 class RoutesAndNavigation(unittest.TestCase):
@@ -135,7 +135,7 @@ class RoutesAndNavigation(unittest.TestCase):
 
     def test_all_fifteen_footer_items_resolve_on_dev(self):
         footer = self.footer(self.html)
-        labels = [html_text for html_text in re.findall(r"<a [^>]*>([^<]+)</a>", footer) if html_text != "Alondra1"]
+        labels = [html_text for html_text in re.findall(r"<a [^>]*>([^<]+)</a>", footer) if html_text != "Hey Genda"]
         labels = [label.replace("&#x27;", "'").replace("&amp;", "&") for label in labels]
         self.assertEqual(labels, FOOTER_ITEMS)
         for href in re.findall(r'href="([^"]+)"', footer):
@@ -494,7 +494,7 @@ class Articles(unittest.TestCase):
         folder = Path(tempfile.mkdtemp())
         body = "\n\n## Part\n\n" + ("word " * 260)
         base = ("---\nid: {id}\nslug: {slug}\ntitle: T\ndescription: D\ncategory: lists\nstatus: {status}\n"
-                "publishedAt: {date}\nupdatedAt: {date}\nauthor: Alondra1\n---\n")
+                "publishedAt: {date}\nupdatedAt: {date}\nauthor: Hey Genda\n---\n")
         for i, (status, date) in enumerate((("draft", "2026-11-01"), ("published", "2026-12-31"), ("published", "2026-11-01"))):
             (folder / f"{i}.md").write_text(base.format(id=f"x{i}", slug=f"s{i}", status=status, date=date) + body, encoding="utf-8")
         shown = sitegen.load_articles("prod", TODAY, set(), folder)
@@ -503,7 +503,7 @@ class Articles(unittest.TestCase):
     def test_article_validation(self):
         folder = Path(tempfile.mkdtemp())
         text = ("---\nid: x\nslug: s\ntitle: T\ndescription: D\ncategory: lists\nstatus: published\n"
-                "publishedAt: 2026-11-01\nupdatedAt: 2026-11-01\nauthor: Alondra1\n---\n\nToo short.\n")
+                "publishedAt: 2026-11-01\nupdatedAt: 2026-11-01\nauthor: Hey Genda\n---\n\nToo short.\n")
         (folder / "a.md").write_text(text, encoding="utf-8")
         with self.assertRaises(sitegen.ContentError):
             sitegen.load_articles("dev", TODAY, set(), folder)
@@ -569,7 +569,7 @@ class ContentPages(unittest.TestCase):
     def test_feedback_warns_about_public_reports(self):
         html = page_html(self.out, "/feedback/")
         self.assertIn("Reports are public", html)
-        self.assertIn("https://github.com/alondrauno/alondra1-www/issues/new/choose", html)
+        self.assertIn("https://github.com/alondrauno/heygenda-www/issues/new/choose", html)
 
     def test_whats_new_uses_dated_entries_only(self):
         html = page_html(self.out, "/whats-new/")
@@ -608,7 +608,7 @@ class LegalPages(unittest.TestCase):
         out, cfg, html, page = built(environment="prod", legal=COMPLETE_LEGAL)
         sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
         for slug in ("privacy", "terms", "contact"):
-            self.assertIn(f"<loc>https://alondra1.com/{slug}/</loc>", sitemap)
+            self.assertIn(f"<loc>https://heygenda.com/{slug}/</loc>", sitemap)
             text = page_html(out, f"/{slug}/")
             self.assertNotIn("legal-draft", text)
             self.assertIsNone(build.PLACEHOLDER.search(text), f"{slug} still has a placeholder")
@@ -666,9 +666,9 @@ class EnvironmentVariants(unittest.TestCase):
     def test_prod_sitemap_lists_every_public_page(self):
         sitemap = (self.prod_out / "sitemap.xml").read_text(encoding="utf-8")
         for path in self.prod_cfg["routes"]:
-            self.assertIn(f"<loc>https://alondra1.com{path}</loc>", sitemap)
+            self.assertIn(f"<loc>https://heygenda.com{path}</loc>", sitemap)
         self.assertNotIn("test-information", sitemap)
-        self.assertIn("Sitemap: https://alondra1.com/sitemap.xml", (self.prod_out / "robots.txt").read_text(encoding="utf-8"))
+        self.assertIn("Sitemap: https://heygenda.com/sitemap.xml", (self.prod_out / "robots.txt").read_text(encoding="utf-8"))
 
     def test_prod_never_names_a_dev_host_and_has_no_test_notice(self):
         for path in self.prod_cfg["routes"]:
@@ -684,7 +684,7 @@ class EnvironmentVariants(unittest.TestCase):
 
     def test_try_the_demo_on_dev_only(self):
         self.assertIn('href="https://app.alondra1.dev/demo"', self.dev)
-        self.assertNotIn("app.alondra1.com/demo", self.prod)
+        self.assertNotIn("app.heygenda.com/demo", self.prod)
         self.assertIn("The demo is not available on this site yet", page_html(self.prod_out, "/demo/"))
 
     def test_demo_link_is_a_plain_path_on_the_web_origin(self):
@@ -715,13 +715,13 @@ class LinkRules(unittest.TestCase):
 
     def test_site_url_must_be_https_origin(self):
         with self.assertRaises(build.ConfigError):
-            build.load_config(env={"SITE_URL": "https://alondra1.com/"})
+            build.load_config(env={"SITE_URL": "https://heygenda.com/"})
 
 
 class Consent(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.out, _, cls.html, cls.page = built({"GTM_ID": "GTM-T6TDXTK3", "PRIVACY_URL": "https://alondra1.com/privacy"})
+        cls.out, _, cls.html, cls.page = built({"GTM_ID": "GTM-T6TDXTK3", "PRIVACY_URL": "https://heygenda.com/privacy"})
         consent = next(s for s in cls.page.scripts if "/consent." in s.get("src", ""))
         cls.consent_tag = consent
         cls.code = (cls.out / consent["src"].lstrip("/")).read_text(encoding="utf-8")
@@ -778,12 +778,12 @@ class Consent(unittest.TestCase):
 
 
 class ServingConfig(unittest.TestCase):
-    """nginx serves the variant named by ALONDRA1_ENVIRONMENT; dev adds X-Robots-Tag in every location."""
+    """nginx serves the variant named by HEYGENDA_ENVIRONMENT; dev adds X-Robots-Tag in every location."""
 
     def test_template_selects_the_variant(self):
         template = (build.ROOT / "nginx" / "templates" / "default.conf.template").read_text(encoding="utf-8")
-        self.assertIn("root /usr/share/nginx/html/${ALONDRA1_ENVIRONMENT};", template)
-        self.assertEqual(template.count("env-${ALONDRA1_ENVIRONMENT}.inc"), template.count("security-headers.inc"))
+        self.assertIn("root /usr/share/nginx/html/${HEYGENDA_ENVIRONMENT};", template)
+        self.assertEqual(template.count("env-${HEYGENDA_ENVIRONMENT}.inc"), template.count("security-headers.inc"))
 
     def test_dev_headers_noindex(self):
         dev = (build.ROOT / "nginx" / "snippets" / "env-dev.inc").read_text(encoding="utf-8")
@@ -791,7 +791,7 @@ class ServingConfig(unittest.TestCase):
         self.assertNotIn("X-Robots-Tag", (build.ROOT / "nginx" / "snippets" / "env-prod.inc").read_text(encoding="utf-8"))
 
     def test_entrypoint_refuses_unknown_environment(self):
-        script = (build.ROOT / "nginx" / "05-alondra1-environment.sh").read_text(encoding="utf-8")
+        script = (build.ROOT / "nginx" / "05-heygenda-environment.sh").read_text(encoding="utf-8")
         self.assertIn("dev|prod)", script)
         self.assertIn("exit 1", script)
 

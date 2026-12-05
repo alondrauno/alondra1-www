@@ -6,7 +6,7 @@
     "web-myday": {
       "platform": "web",
       "screen": "My Day",
-      "alt": "The Alondra1 Web app showing My Day with four tasks over the mountain background",
+      "alt": "The Hey Genda Web app showing My Day with four tasks over the mountain background",
       "themes": {
         "light": {
           "files": {
@@ -30,7 +30,7 @@
           "dataset": "1",
           "locale": "en-US",
           "captured": "2026-11-29",
-          "source": "alondra1-web@22aea1f (Dev, app.alondra1.dev)",
+          "source": "heygenda-web@22aea1f (Dev, app.alondra1.dev)",
           "designSystem": "1.0.0",
           "command": "node tools/capture/web.cjs light <outdir>",
           "viewport": "1024x640 CSS px at device scale 2, Chromium (Playwright 1.65.1), system theme light"
@@ -57,7 +57,7 @@
           "dataset": "1",
           "locale": "en-US",
           "captured": "2026-11-29",
-          "source": "alondra1-web@22aea1f (Dev, app.alondra1.dev)",
+          "source": "heygenda-web@22aea1f (Dev, app.alondra1.dev)",
           "designSystem": "1.0.0",
           "command": "node tools/capture/web.cjs dark <outdir>",
           "viewport": "1024x640 CSS px at device scale 2, Chromium (Playwright 1.65.1), system theme dark"
@@ -67,7 +67,7 @@
     "web-lists": {
       "platform": "web",
       "screen": "Lists",
-      "alt": "The Alondra1 Web app showing the Summer vacation list: Check passports, Make a packing list and Plan airport transfer",
+      "alt": "The Hey Genda Web app showing the Summer vacation list: Check passports, Make a packing list and Plan airport transfer",
       "themes": {
         "light": {
           "files": {
@@ -91,7 +91,7 @@
           "dataset": "1",
           "locale": "en-US",
           "captured": "2026-11-29",
-          "source": "alondra1-web@22aea1f (Dev, app.alondra1.dev)",
+          "source": "heygenda-web@22aea1f (Dev, app.alondra1.dev)",
           "designSystem": "1.0.0",
           "command": "node tools/capture/web.cjs light <outdir>",
           "viewport": "1024x640 CSS px at device scale 2, Chromium (Playwright 1.65.1), system theme light"
@@ -118,7 +118,7 @@
           "dataset": "1",
           "locale": "en-US",
           "captured": "2026-11-29",
-          "source": "alondra1-web@22aea1f (Dev, app.alondra1.dev)",
+          "source": "heygenda-web@22aea1f (Dev, app.alondra1.dev)",
           "designSystem": "1.0.0",
           "command": "node tools/capture/web.cjs dark <outdir>",
           "viewport": "1024x640 CSS px at device scale 2, Chromium (Playwright 1.65.1), system theme dark"
@@ -128,7 +128,7 @@
     "windows-myday": {
       "platform": "windows",
       "screen": "My Day",
-      "alt": "The Alondra1 Windows app showing My Day with four tasks over the mountain background",
+      "alt": "The Hey Genda Windows app showing My Day with four tasks over the mountain background",
       "themes": {
         "light": {
           "files": {
@@ -152,9 +152,9 @@
           "dataset": "1",
           "locale": "en-US",
           "captured": "2026-11-29",
-          "source": "alondra1-windows@37ebd24 (Debug build)",
+          "source": "heygenda-windows@37ebd24 (Debug build)",
           "designSystem": "1.0.0",
-          "command": "node tools/capture/windows.cjs <Alondra1.exe> <outdir>",
+          "command": "node tools/capture/windows.cjs <HeyGenda.exe> <outdir>",
           "viewport": "1024x640 logical px at 200 % (--scale=2), --theme=light"
         },
         "dark": {
@@ -179,9 +179,9 @@
           "dataset": "1",
           "locale": "en-US",
           "captured": "2026-11-29",
-          "source": "alondra1-windows@37ebd24 (Debug build)",
+          "source": "heygenda-windows@37ebd24 (Debug build)",
           "designSystem": "1.0.0",
-          "command": "node tools/capture/windows.cjs <Alondra1.exe> <outdir>",
+          "command": "node tools/capture/windows.cjs <HeyGenda.exe> <outdir>",
           "viewport": "1024x640 logical px at 200 % (--scale=2), --theme=dark"
         }
       }
@@ -189,7 +189,7 @@
     "windows-lists": {
       "platform": "windows",
       "screen": "Lists",
-      "alt": "The Alondra1 Windows app showing the Summer vacation list: Check passports, Make a packing list with three steps and Plan airport transfer",
+      "alt": "The Hey Genda Windows app showing the Summer vacation list: Check passports, Make a packing list with three steps and Plan airport transfer",
       "themes": {
         "light": {
           "files": {
@@ -213,9 +213,9 @@
           "dataset": "1",
           "locale": "en-US",
           "captured": "2026-11-29",
-          "source": "alondra1-windows@37ebd24 (Debug build)",
+          "source": "heygenda-windows@37ebd24 (Debug build)",
           "designSystem": "1.0.0",
-          "command": "node tools/capture/windows.cjs <Alondra1.exe> <outdir>",
+          "command": "node tools/capture/windows.cjs <HeyGenda.exe> <outdir>",
           "viewport": "1024x640 logical px at 200 % (--scale=2), --theme=light"
         },
         "dark": {
@@ -240,9 +240,9 @@
           "dataset": "1",
           "locale": "en-US",
           "captured": "2026-11-29",
-          "source": "alondra1-windows@37ebd24 (Debug build)",
+          "source": "heygenda-windows@37ebd24 (Debug build)",
           "designSystem": "1.0.0",
-          "command": "node tools/capture/windows.cjs <Alondra1.exe> <outdir>",
+          "command": "node tools/capture/windows.cjs <HeyGenda.exe> <outdir>",
           "viewport": "1024x640 logical px at 200 % (--scale=2), --theme=dark"
         }
       }
@@ -250,7 +250,7 @@
     "android-myday": {
       "platform": "android",
       "screen": "My Day",
-      "alt": "The Alondra1 Android app showing My Day with four tasks over the mountain background",
+      "alt": "The Hey Genda Android app showing My Day with four tasks over the mountain background",
       "themes": {
         "light": {
           "files": {
@@ -274,9 +274,9 @@
           "dataset": "1",
           "locale": "en-US",
           "captured": "2026-11-30",
-          "source": "alondra1-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
+          "source": "heygenda-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
           "designSystem": "1.0.0",
-          "command": "./gradlew testDevDebugUnitTest --tests com.alondra1.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
+          "command": "./gradlew testDevDebugUnitTest --tests com.heygenda.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
           "viewport": "390x844 dp at 3x (1170x2532 px), theme light, Settings > Background: mountains"
         },
         "dark": {
@@ -301,9 +301,9 @@
           "dataset": "1",
           "locale": "en-US",
           "captured": "2026-11-30",
-          "source": "alondra1-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
+          "source": "heygenda-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
           "designSystem": "1.0.0",
-          "command": "./gradlew testDevDebugUnitTest --tests com.alondra1.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
+          "command": "./gradlew testDevDebugUnitTest --tests com.heygenda.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
           "viewport": "390x844 dp at 3x (1170x2532 px), theme dark, Settings > Background: mountains"
         }
       }
@@ -311,7 +311,7 @@
     "android-lists": {
       "platform": "android",
       "screen": "Lists",
-      "alt": "The Alondra1 Android app showing the Summer vacation list: Check passports, Make a packing list and Plan airport transfer",
+      "alt": "The Hey Genda Android app showing the Summer vacation list: Check passports, Make a packing list and Plan airport transfer",
       "themes": {
         "light": {
           "files": {
@@ -335,9 +335,9 @@
           "dataset": "1",
           "locale": "en-US",
           "captured": "2026-11-30",
-          "source": "alondra1-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
+          "source": "heygenda-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
           "designSystem": "1.0.0",
-          "command": "./gradlew testDevDebugUnitTest --tests com.alondra1.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
+          "command": "./gradlew testDevDebugUnitTest --tests com.heygenda.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
           "viewport": "390x844 dp at 3x (1170x2532 px), theme light, Settings > Background: mountains"
         },
         "dark": {
@@ -362,9 +362,9 @@
           "dataset": "1",
           "locale": "en-US",
           "captured": "2026-11-30",
-          "source": "alondra1-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
+          "source": "heygenda-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
           "designSystem": "1.0.0",
-          "command": "./gradlew testDevDebugUnitTest --tests com.alondra1.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
+          "command": "./gradlew testDevDebugUnitTest --tests com.heygenda.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
           "viewport": "390x844 dp at 3x (1170x2532 px), theme dark, Settings > Background: mountains"
         }
       }
