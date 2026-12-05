@@ -39,18 +39,18 @@
         },
         "windows": {
           "status": "available",
-          "downloadUrl": "https://github.com/alondrauno/heygenda-windows/releases/download/dev-latest/Alondra1-dev-setup.exe",
+          "downloadUrl": "https://github.com/alondrauno/heygenda-windows/releases/download/dev-latest/HeyGenda-dev-setup.exe",
           "note": "Test build, not code-signed: Windows may ask you to confirm before it installs.",
           "channel": "Dev build: a test version, updated with every change",
-          "checksumUrl": "https://github.com/alondrauno/heygenda-windows/releases/download/dev-latest/Alondra1-dev-setup.exe.sha256",
+          "checksumUrl": "https://github.com/alondrauno/heygenda-windows/releases/download/dev-latest/HeyGenda-dev-setup.exe.sha256",
           "releaseUrl": "https://github.com/alondrauno/heygenda-windows/releases/tag/dev-latest"
         },
         "android": {
           "status": "available",
-          "downloadUrl": "https://github.com/alondrauno/heygenda-android/releases/download/dev-latest/Alondra1-dev.apk",
+          "downloadUrl": "https://github.com/alondrauno/heygenda-android/releases/download/dev-latest/HeyGenda-dev.apk",
           "note": "Test build (APK): Android asks you to allow installing apps from your browser.",
           "channel": "Dev build: a test version, updated with every change",
-          "checksumUrl": "https://github.com/alondrauno/heygenda-android/releases/download/dev-latest/Alondra1-dev.apk.sha256",
+          "checksumUrl": "https://github.com/alondrauno/heygenda-android/releases/download/dev-latest/HeyGenda-dev.apk.sha256",
           "releaseUrl": "https://github.com/alondrauno/heygenda-android/releases/tag/dev-latest"
         }
       }
