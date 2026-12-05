@@ -29,14 +29,6 @@
       "removal": "a tested migration of the stored choice"
     },
     {
-      "path": "*",
-      "match": "Alondra1-dev(-setup)?\\.(apk|exe)(\\.sha256)?",
-      "reason": "current Dev download asset names",
-      "compatibility": "assets published before the Android and Windows pipelines are renamed",
-      "removal": "the dev-latest releases publish HeyGenda-dev assets",
-      "optional": true
-    },
-    {
       "path": "config/screenshots.json",
       "match": "com\\.alondra1\\.app\\.ui\\.MarketingCaptureTest",
       "reason": "provenance command of the Android captures; the Android Kotlin package com.alondra1.app is retained (D-021)",
