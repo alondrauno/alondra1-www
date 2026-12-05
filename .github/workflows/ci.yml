@@ -32,6 +32,8 @@ jobs:
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Content and page tests
         run: python -I -m unittest discover -s tests -t . -v
+      - name: Discovery page records (fails on invalid records; warns when a review is due)
+        run: python -I tools/resources_check.py --stale
       - name: Build (dev and prod variants)
         run: python -I build.py --out dist
       # Hey Genda rename (AL1-SPEC-0017 §21.1): source and both built variants carry no unauthorised legacy names.

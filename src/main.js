@@ -400,8 +400,20 @@
   // Clicks on calls to action: which one and where, never more. A click is not a completed download or install.
   function setUpClickEvents() {
     document.addEventListener("click", function (event) {
+      var out = event.target.closest && event.target.closest("[data-outbound-tool]");
+      if (out) {
+        // To-do discovery pages (AL1-SPEC-0018 §10): which tool and where, never the address itself.
+        track("comparison_outbound_click", { tool_id: out.getAttribute("data-outbound-tool"),
+          page_id: out.getAttribute("data-resource") || "", section_id: out.getAttribute("data-section") || "" });
+        return;
+      }
       var el = event.target.closest && event.target.closest("[data-cta], [data-platform-cta], [data-acquire]");
       if (!el) return;
+      if (el.hasAttribute("data-resource")) {
+        track("resource_cta_clicked", { cta_id: el.getAttribute("data-cta"), page_id: el.getAttribute("data-resource"),
+          section_id: el.getAttribute("data-section") || "" });
+        return;
+      }
       if (el.getAttribute("data-cta") === "template-use") {
         track("template_use", { template_id: el.getAttribute("data-template") });
         return;

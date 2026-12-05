@@ -201,12 +201,12 @@ test("T25 closing call to action: Get App and Try the demo work", async ({ page 
   await expect(closing.getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", /\/demo/);
 });
 
-test("T05 footer: 15 links in three groups, each opens a page", async ({ page, request }) => {
+test("T05 footer: 19 links in three groups, each opens a page", async ({ page, request }) => {
   await page.goto("/");
   const groups = page.locator(".site-footer .footer-group");
   await expect(groups).toHaveCount(3);
   const hrefs = await page.locator(".site-footer .footer-group a").evaluateAll((a) => a.map((x) => x.getAttribute("href")!));
-  expect(hrefs).toHaveLength(15);
+  expect(hrefs).toHaveLength(19);
   for (const href of hrefs) {
     if (!href.startsWith("/")) continue;
     expect((await request.get(href)).status(), href).toBe(200);

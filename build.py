@@ -29,6 +29,7 @@ from pathlib import Path
 # `python -I build.py` (CI, Dockerfile) leaves the script's folder off sys.path; the sibling module is part of this build.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sitegen  # noqa: E402
+import resources  # noqa: E402
 from sitegen import ContentError
 
 ROOT = Path(__file__).resolve().parent
@@ -809,6 +810,16 @@ def price_notice(config: dict) -> str:
     return (f'<p class="price-notice" role="note">{icon("clock", "icon icon--sm", 18)}<span>{esc(config["priceNotice"])}</span></p>')
 
 
+def retirement_callout() -> str:
+    """The homepage's contextual link to the Microsoft To Do retirement guide (AL1-SPEC-0018 §2)."""
+    return """<section class="section section--compact" aria-labelledby="todo-retire-title">
+      <div class="container"><div class="callout callout--resource">
+        <h2 class="callout-title" id="todo-retire-title">Using Microsoft To Do?</h2>
+        <p>Microsoft To Do is retiring, also for personal accounts. <a href="/microsoft-to-do-alternatives/" data-cta="resource" data-section="home-retirement">Compare alternatives for personal users</a>.</p>
+      </div></div>
+    </section>"""
+
+
 def articles_preview(articles: list[dict]) -> str:
     """Up to three published articles, newest first (§7.8). Articles still in review are never promoted here."""
     published = [a for a in articles if a["status"] == "published"][:3]
@@ -870,12 +881,17 @@ def faq_preview(pages: dict) -> str:
 # Chrome: header, footer, banners, analytics
 # ---------------------------------------------------------------------------------------------------------------
 
+# The to-do discovery pages (AL1-SPEC-0018), in the footer's Resources group and the articles index.
+RESOURCE_NAV = (("microsoft-to-do-alternatives", "Microsoft To Do alternatives"), ("best-todo-apps", "Best to-do apps"),
+                ("new-todo-apps", "New to-do apps"), ("open-source-todo-apps", "Open-source to-do apps"))
+
+
 def footer_groups(config: dict) -> str:
     links = config["links"]
     product = [("/features/", "Features"), ("/pricing/", "Plans & Pricing"), ("/downloads/", "Downloads"),
                ("/demo/", "Try the demo"), ("/whats-new/", "What's new")]
     resources = [("/articles/", "Articles"), ("/templates/", "Task templates"), ("/getting-started/", "Getting started"),
-                 ("/docs/", "Documentation"), ("/faq/", "FAQ")]
+                 ("/docs/", "Documentation"), ("/faq/", "FAQ")] + [(f"/{slug}/", label) for slug, label in RESOURCE_NAV]
     company = [("/about/", "About Hey Genda")]
     if links["contact"]:
         company.append((links["contact"], "Contact"))
@@ -1049,7 +1065,7 @@ def json_ld_text(data: dict) -> str:
 
 def shell(config: dict, assets: dict, year: int, *, path: str, title: str, description: str, body: str, page: str,
           trail: list[tuple[str, str]] | None = None, og_type: str = "website", json_ld: list[dict] | None = None,
-          page_class: str = "") -> str:
+          page_class: str = "", suffix: bool = True) -> str:
     trail = trail or []
     ld = list(json_ld or [])
     if len(trail) >= 2:
@@ -1057,7 +1073,7 @@ def shell(config: dict, assets: dict, year: int, *, path: str, title: str, descr
     ld_html = "".join('<script type="application/ld+json">' + json_ld_text(x) + "</script>" for x in ld)
     values = page_values(config, assets, year, page)
     values.update({
-        "TITLE": esc(f"{title} | Hey Genda"), "OG_TITLE": esc(title), "DESCRIPTION": esc(description),
+        "TITLE": esc(f"{title} | Hey Genda" if suffix else title), "OG_TITLE": esc(title), "DESCRIPTION": esc(description),
         "PATH": esc(path), "OG_TYPE": og_type, "JSON_LD": ld_html, "BREADCRUMBS": breadcrumbs(trail),
         "BODY": body, "PAGE_ID": esc(page), "PAGE_CLASS": esc(("page " + page_class).strip()),
     })
@@ -1100,6 +1116,7 @@ def render_home(config: dict, assets: dict, year: int, pages: dict, articles: li
         "PLAN_CARDS": plan_cards(config),
         "PRICE_NOTICE": price_notice(config),
         "ARTICLES": articles_preview(articles),
+        "RETIREMENT_CALLOUT": retirement_callout(),
         "FAQ_PREVIEW": faq_preview(pages),
     })
     return tidy(fill(TEMPLATE.read_text(encoding="utf-8"), values))
@@ -1360,6 +1377,8 @@ def render_articles(config: dict, assets: dict, year: int, articles: list[dict])
         {search}
         <ul class="article-grid">{listing_html}</ul>
         <p class="fine-print"><a href="/articles/feed.xml">RSS feed</a></p>
+        <h2 class="resource-index-title" id="compare-apps">Compare to-do apps</h2>
+        <ul class="related-guides">{"".join(f'<li><a href="/{s}/">{esc(label)}</a></li>' for s, label in RESOURCE_NAV)}</ul>
       </div>
     </section>"""
     out = [("/articles/", shell(config, assets, year, path="/articles/", title="Articles",
@@ -1471,6 +1490,68 @@ def render_docs(config: dict, assets: dict, year: int, docs: dict) -> list[tuple
         extra = f'<nav class="doc-pager" aria-label="Documentation pages">{"".join(nav)}</nav>'
         out.append((path, render_content_page(config, assets, year, d, path, "Documentation", d["title"], "docs", extra,
                                               parent=("Documentation", "/docs/"))))
+    return out
+
+
+def resource_cta(config: dict, page_id: str, placement: str) -> str:
+    """Calls to action on the discovery pages: the demo where it runs, otherwise the demo page, plus downloads and plans."""
+    demo = demo_url(config) or "/demo/"
+    attrs = f'data-section="{esc(placement)}" data-resource="{esc(page_id)}"'
+    return (f'<div class="resource-cta card"><p class="resource-cta-title">Try Hey Genda, our own to-do app</p>'
+            '<p>Start without an account. No Microsoft account, work account or Microsoft 365 subscription is needed.</p>'
+            f'<p class="cta-row"><a class="button button--primary" {link_attrs(demo)} data-cta="demo" {attrs}>Try the demo</a> '
+            f'<a class="button button--secondary" href="/downloads/" data-cta="downloads" {attrs}>Downloads</a> '
+            f'<a class="button button--secondary" href="/pricing/" data-cta="pricing" {attrs}>Plans &amp; pricing</a></p></div>')
+
+
+def resource_heygenda(config: dict, records: dict, page: dict) -> str:
+    """The publisher's own product, with real screenshots and the same fields as every other tool."""
+    t = records["tools"]["heygenda"]
+    shot = ""
+    if "web-myday" in config["screenshots"]:
+        shot = (f'<figure class="resource-shot">{shot_pair(config, "web-myday", SHOT_SIZES["web"])}'
+                '<figcaption>The Hey Genda Web app (test version), My Day.</figcaption></figure>')
+    return resources.profile(t, page) + shot + resource_cta(config, page["id"], "heygenda")
+
+
+def render_resources(config: dict, assets: dict, year: int, records: dict, pages: list[dict]) -> list[tuple[str, str]]:
+    out = []
+    for page in pages:
+        path = f"/{page['slug']}/"
+        body_html = resources.render_body(page, records, pages, resource_heygenda(config, records, page),
+                                          lambda placement, pid=page["id"]: resource_cta(config, pid, placement))
+        updated = (f' · Updated <time datetime="{page["updated"].isoformat()}">{human_date(page["updated"])}</time>'
+                   if page["updated"] != page["published"] else "")
+        hero_cta = (f'<p class="cta-row"><a class="button button--primary" href="#{esc(page.get("primaryAnchor", "comparison"))}" '
+                    f'data-cta="resource-jump" data-section="hero" data-resource="{esc(page["id"])}">{esc(page.get("primaryCta", "See the comparison"))}</a> '
+                    f'<a class="button button--secondary" {link_attrs(demo_url(config) or "/demo/")} data-cta="demo" data-section="hero" '
+                    f'data-resource="{esc(page["id"])}">Try Hey Genda</a></p>')
+        body = f"""<article class="resource-page" data-resource-view="{esc(page["id"])}">
+      <header class="page-head container">
+        <p class="eyebrow">{esc(page["eyebrow"])}</p>
+        <h1>{esc(page["h1"])}</h1>
+        <p class="section-intro">{esc(page["lede"])}</p>
+        <p class="article-meta">By Hey Genda · <time datetime="{page["published"].isoformat()}">{human_date(page["published"])}</time>{updated}</p>
+        {hero_cta}
+      </header>
+      <div class="container container--narrow content-page">
+        {toc(page["headings"])}
+        <div class="prose">{body_html}</div>
+      </div>
+    </article>"""
+        site = config["siteUrl"]
+        ld = [{"@context": "https://schema.org", "@type": "Article", "headline": page["h1"], "description": page["description"],
+               "datePublished": page["published"].isoformat(), "dateModified": page["updated"].isoformat(),
+               "author": {"@type": "Organization", "name": "Hey Genda"},
+               "publisher": {"@type": "Organization", "name": "Hey Genda",
+                             "logo": {"@type": "ImageObject", "url": site + "/images/heygenda-logo-256.png"}},
+               "mainEntityOfPage": site + path},
+              resources.item_list_ld(page, records, site)]
+        out.append((path, shell(config, assets, year, path=path, title=page["titleTag"], description=page["description"],
+                                body=body, page="resource", og_type="article", json_ld=ld,
+                                # Titles stay within 70 characters: a long spec title is used without the site suffix.
+                                suffix=len(page["titleTag"]) + len(" | Hey Genda") <= 70,
+                                trail=[("Home", "/"), ("Articles", "/articles/"), (page["navTitle"], path)])))
     return out
 
 
@@ -1637,6 +1718,8 @@ def build(out: Path, env: dict[str, str] | None = None, year: int | None = None,
         articles = sitegen.load_articles(environment or "local", today, {t["id"] for t in config["templates"]})
         pages = sitegen.load_pages(sitegen.CONTENT / "pages")
         docs = sitegen.load_pages(sitegen.CONTENT / "docs")
+        resource_records = resources.load_tools()
+        resource_pages = resources.load_pages(resource_records, today)
     except ContentError as error:
         raise ConfigError(str(error)) from None
     if out.exists():
@@ -1663,6 +1746,7 @@ def build(out: Path, env: dict[str, str] | None = None, year: int | None = None,
     routes += render_templates(config, assets, year)
     routes += render_articles(config, assets, year, articles)
     routes += render_docs(config, assets, year, docs)
+    routes += render_resources(config, assets, year, resource_records, resource_pages)
     if environment != "prod":
         routes.append(("/test-information/", render_test_information(config, assets, year)))
     if publish_legal:

@@ -122,7 +122,8 @@ def page_html(out, path):
 # ---------------------------------------------------------------------------------------------------------------
 
 FOOTER_ITEMS = ["Features", "Plans & Pricing", "Downloads", "Try the demo", "What's new", "Articles", "Task templates",
-                "Getting started", "Documentation", "FAQ", "About Hey Genda", "Contact", "Feedback", "Privacy", "Terms"]
+                "Getting started", "Documentation", "FAQ", "Microsoft To Do alternatives", "Best to-do apps",
+                "New to-do apps", "Open-source to-do apps", "About Hey Genda", "Contact", "Feedback", "Privacy", "Terms"]
 
 
 class RoutesAndNavigation(unittest.TestCase):
@@ -133,7 +134,7 @@ class RoutesAndNavigation(unittest.TestCase):
     def footer(self, html):
         return html[html.index('<footer class="site-footer">'):html.index("</footer>")]
 
-    def test_all_fifteen_footer_items_resolve_on_dev(self):
+    def test_all_footer_items_resolve_on_dev(self):
         footer = self.footer(self.html)
         labels = [html_text for html_text in re.findall(r"<a [^>]*>([^<]+)</a>", footer) if html_text != "Hey Genda"]
         labels = [label.replace("&#x27;", "'").replace("&amp;", "&") for label in labels]

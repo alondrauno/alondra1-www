@@ -16,7 +16,7 @@ for (const theme of THEMES) {
         await settle(page);
         await expect(page.locator("html"), route).toHaveAttribute("data-theme", theme);
         await expect(page.locator(".site-header"), route).toHaveCount(1);
-        await expect(page.locator(".site-footer .footer-group a"), route).toHaveCount(15);
+        await expect(page.locator(".site-footer .footer-group a"), route).toHaveCount(19);
         await noHorizontalOverflow(page);
         await noBrokenImages(page);
       }
@@ -313,3 +313,32 @@ test("L09 inner pages: breadcrumbs, heading and reading column share one left ed
     }
   }
 });
+
+// To-do discovery pages (AL1-SPEC-0018 §9, §12): the required widths in both themes; the comparison table scrolls
+// inside its own labelled region (never the page), is reachable by keyboard, and no page logs a console error.
+const RESOURCE_ROUTES = ["/microsoft-to-do-alternatives/", "/best-todo-apps/", "/new-todo-apps/", "/open-source-todo-apps/"];
+for (const theme of THEMES) {
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    test(`discovery pages ${width}px ${theme}`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
+      page.on("pageerror", (err) => errors.push(err.message));
+      await useTheme(page, theme);
+      await page.setViewportSize({ width, height: 900 });
+      for (const route of RESOURCE_ROUTES) {
+        await page.goto(route);
+        await settle(page);
+        await expect(page.locator("h1"), route).toHaveCount(1);
+        await noHorizontalOverflow(page);
+        await noBrokenImages(page);
+        const region = page.locator("section.comparison");
+        await expect(region, route).toHaveCount(1);
+        await region.focus();
+        await expect(region, route).toBeFocused();
+        const box = await region.boundingBox();
+        expect(box && box.x + box.width <= width + 1, `${route}: table region fits the viewport`).toBeTruthy();
+      }
+      expect(errors, "console errors").toEqual([]);
+    });
+  }
+}
