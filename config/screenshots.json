@@ -276,7 +276,7 @@
           "captured": "2026-11-30",
           "source": "heygenda-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
           "designSystem": "1.0.0",
-          "command": "./gradlew testDevDebugUnitTest --tests com.heygenda.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
+          "command": "./gradlew testDevDebugUnitTest --tests com.alondra1.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
           "viewport": "390x844 dp at 3x (1170x2532 px), theme light, Settings > Background: mountains"
         },
         "dark": {
@@ -303,7 +303,7 @@
           "captured": "2026-11-30",
           "source": "heygenda-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
           "designSystem": "1.0.0",
-          "command": "./gradlew testDevDebugUnitTest --tests com.heygenda.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
+          "command": "./gradlew testDevDebugUnitTest --tests com.alondra1.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
           "viewport": "390x844 dp at 3x (1170x2532 px), theme dark, Settings > Background: mountains"
         }
       }
@@ -337,7 +337,7 @@
           "captured": "2026-11-30",
           "source": "heygenda-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
           "designSystem": "1.0.0",
-          "command": "./gradlew testDevDebugUnitTest --tests com.heygenda.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
+          "command": "./gradlew testDevDebugUnitTest --tests com.alondra1.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
           "viewport": "390x844 dp at 3x (1170x2532 px), theme light, Settings > Background: mountains"
         },
         "dark": {
@@ -364,7 +364,7 @@
           "captured": "2026-11-30",
           "source": "heygenda-android@306cccb (dev flavor, Robolectric MarketingCaptureTest)",
           "designSystem": "1.0.0",
-          "command": "./gradlew testDevDebugUnitTest --tests com.heygenda.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
+          "command": "./gradlew testDevDebugUnitTest --tests com.alondra1.app.ui.MarketingCaptureTest --rerun (release workflow artifact marketing-captures, run 46321704435)",
           "viewport": "390x844 dp at 3x (1170x2532 px), theme dark, Settings > Background: mountains"
         }
       }

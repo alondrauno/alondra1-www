@@ -37,6 +37,13 @@
       "optional": true
     },
     {
+      "path": "config/screenshots.json",
+      "match": "com\\.alondra1\\.app\\.ui\\.MarketingCaptureTest",
+      "reason": "provenance command of the Android captures; the Android Kotlin package com.alondra1.app is retained (D-021)",
+      "compatibility": "the command must run as recorded",
+      "removal": "never for installed apps"
+    },
+    {
       "path": "CHANGELOG.md",
       "historical": true,
       "reason": "dated history",
