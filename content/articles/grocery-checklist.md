@@ -8,7 +8,7 @@ tags: [shopping, groceries]
 status: review
 publishedAt: 2026-11-29
 updatedAt: 2026-11-29
-author: Alondra1
+author: Hey Genda
 relatedArticleIds: [a02, a09]
 templateIds: [weekly-groceries, weekly-meal-plan]
 ---
@@ -45,7 +45,7 @@ details are there when you need them.
 
 ## Sharing with your household
 
-Many households want one shared shopping list. Shared lists are being built for Alondra1 and are not available yet.
+Many households want one shared shopping list. Shared lists are being built for Hey Genda and are not available yet.
 Until then, one person can keep the list and the others can send additions.
 
 ## Get started

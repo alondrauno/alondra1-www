@@ -9,7 +9,7 @@ No. On Windows, Android and the Web you can use your tasks and lists without an 
 device you use. A free account adds shared lists; Personal and Friends & Family add sync between devices and Plan for
 me.
 
-## Does Alondra1 work offline?
+## Does Hey Genda work offline?
 
 Yes. The Windows and Android apps keep your tasks on the device and work without a connection; sync, shared lists
 and Plan for me need one. The Web app also works
@@ -18,7 +18,7 @@ tasks or sign in to keep them safe.
 
 ## How does sign-in work?
 
-Enter your email address and Alondra1 sends you a six-digit code. There are no passwords. The same step creates your
+Enter your email address and Hey Genda sends you a six-digit code. There are no passwords. The same step creates your
 account the first time; you confirm before an account is created.
 
 ## What does sync do?
@@ -80,5 +80,5 @@ it. Details will be part of the terms when payments open.
 
 ## What is the test version?
 
-This site and the apps are the development and test version of Alondra1. Use test data, expect changes, and tell us
+This site and the apps are the development and test version of Hey Genda. Use test data, expect changes, and tell us
 what you find through [Feedback](/feedback/). See [about the test version](/test-information/).

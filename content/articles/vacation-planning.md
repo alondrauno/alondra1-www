@@ -8,7 +8,7 @@ tags: [travel, vacation, planning]
 status: review
 publishedAt: 2026-11-29
 updatedAt: 2026-11-29
-author: Alondra1
+author: Hey Genda
 relatedArticleIds: [a05, a10]
 templateIds: [summer-vacation, packing-list]
 ---

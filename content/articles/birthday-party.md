@@ -8,7 +8,7 @@ tags: [party, birthday, events]
 status: review
 publishedAt: 2026-11-29
 updatedAt: 2026-11-29
-author: Alondra1
+author: Hey Genda
 relatedArticleIds: [a10, a09]
 templateIds: [birthday-party]
 ---

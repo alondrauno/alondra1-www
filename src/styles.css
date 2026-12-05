@@ -1,4 +1,4 @@
-/* Alondra1 public website (AL1-SPEC-0014).
+/* Hey Genda public website (AL1-SPEC-0014).
    Colors come only from the design-system tokens (design/tokens/colors.json, version in design/DESIGN_SYSTEM_VERSION):
    build.py generates the light and dark custom properties from that file and puts them before this stylesheet.
    This file uses var(--…) for every color; tests/test_site.py fails on any other color literal or gradient
@@ -579,3 +579,41 @@ strong { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* To-do discovery pages (AL1-SPEC-0018): comparison table, tool profiles, sources and calls to action. */
+.resource-page .fine-print { display: block; text-align: left; }
+.comparison caption { caption-side: top; padding: 12px 14px; text-align: left; font-weight: 600; }
+.comparison table { font-size: 0.875rem; }
+.comparison th[scope="row"] { min-width: 7rem; }
+.comparison td { min-width: 8rem; }
+.comparison th, .comparison td { padding: 10px 12px; }
+.comparison:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tool-own { display: block; font-size: 0.8125rem; font-weight: 600; }
+.tool-profile { margin-top: var(--s5); padding: var(--s5); }
+.prose .tool-profile ul { gap: var(--s1); }
+.tool-profile--own { border-color: var(--brand); }
+.prose .tool-name { margin-top: 0; }
+.tool-disclosure { padding: var(--s3) var(--s4); border-radius: var(--radius-md); background: var(--selected); font-size: 0.9375rem; }
+.tool-facts { display: grid; gap: var(--s2); margin-top: var(--s4); font-size: 0.9375rem; }
+.tool-facts > div { display: grid; gap: var(--s1); }
+.tool-facts dt { font-weight: 600; }
+.tool-facts dd { margin: 0; color: var(--text-muted); }
+@media (min-width: 768px) { .tool-facts > div { grid-template-columns: 12rem minmax(0, 1fr); gap: var(--s3); } }
+.tool-columns { display: grid; gap: var(--s4); margin-top: var(--s4); }
+@media (min-width: 768px) { .tool-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.prose .tool-sub { font-size: 1rem; margin-top: 0; }
+.tool-links { margin-top: var(--s4); font-weight: 600; }
+.fact-box { padding: var(--s5); }
+.resource-cta { margin-top: var(--s6); padding: var(--s5); }
+.resource-cta-title { font-weight: 600; font-size: 1.1875rem; }
+.resource-cta .cta-row { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s4); }
+.resource-page .page-head .cta-row { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
+.resource-shot { margin-top: var(--s5); }
+.resource-shot img { width: 100%; height: auto; border-radius: var(--radius-md); border: 1px solid var(--border); }
+.resource-shot figcaption { margin-top: var(--s2); color: var(--text-muted); font-size: 0.875rem; }
+.source-list, .excluded-list, .related-guides { overflow-wrap: anywhere; }
+.resource-index-title { font-size: 1.375rem; margin: var(--s7) 0 var(--s3); }
+.related-guides { display: grid; gap: var(--s2); }
+.callout--resource { margin-bottom: 0; }
+.callout-title { font-size: 1.1875rem; margin-bottom: var(--s2); }
+.resource-page .page-head .article-meta { margin-top: var(--s3); color: var(--text-muted); font-size: 0.875rem; }

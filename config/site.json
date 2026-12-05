@@ -1,6 +1,6 @@
 {
-  "$comment": "Single source of truth for plans, platforms, and links. The image contains one variant per environment (environments.dev, environments.prod), selected at container start (ALONDRA1_ENVIRONMENT). Only publish facts the product owner has confirmed: a platform is 'available' only with a verified downloadUrl, a plan CTA is enabled only with a verified ctaUrl and an approved price, and the Web app link only once it is verified (webApp.enabled).",
-  "siteUrl": "https://alondra1.com",
+  "$comment": "Single source of truth for plans, platforms, and links. The image contains one variant per environment (environments.dev, environments.prod), selected at container start (HEYGENDA_ENVIRONMENT). Only publish facts the product owner has confirmed: a platform is 'available' only with a verified downloadUrl, a plan CTA is enabled only with a verified ctaUrl and an approved price, and the Web app link only once it is verified (webApp.enabled).",
+  "siteUrl": "https://heygenda.com",
   "links": {
     "login": "",
     "register": "",
@@ -23,7 +23,7 @@
         "account": "https://api.alondra1.dev/account/"
       },
       "webAppUrl": "https://app.alondra1.dev/",
-      "feedbackUrl": "https://github.com/alondrauno/alondra1-www/issues/new/choose",
+      "feedbackUrl": "https://github.com/alondrauno/heygenda-www/issues/new/choose",
       "webApp": {
         "enabled": true
       },
@@ -39,35 +39,35 @@
         },
         "windows": {
           "status": "available",
-          "downloadUrl": "https://github.com/alondrauno/alondra1-windows/releases/download/dev-latest/Alondra1-dev-setup.exe",
+          "downloadUrl": "https://github.com/alondrauno/heygenda-windows/releases/download/dev-latest/Alondra1-dev-setup.exe",
           "note": "Test build, not code-signed: Windows may ask you to confirm before it installs.",
           "channel": "Dev build: a test version, updated with every change",
-          "checksumUrl": "https://github.com/alondrauno/alondra1-windows/releases/download/dev-latest/Alondra1-dev-setup.exe.sha256",
-          "releaseUrl": "https://github.com/alondrauno/alondra1-windows/releases/tag/dev-latest"
+          "checksumUrl": "https://github.com/alondrauno/heygenda-windows/releases/download/dev-latest/Alondra1-dev-setup.exe.sha256",
+          "releaseUrl": "https://github.com/alondrauno/heygenda-windows/releases/tag/dev-latest"
         },
         "android": {
           "status": "available",
-          "downloadUrl": "https://github.com/alondrauno/alondra1-android/releases/download/dev-latest/Alondra1-dev.apk",
+          "downloadUrl": "https://github.com/alondrauno/heygenda-android/releases/download/dev-latest/Alondra1-dev.apk",
           "note": "Test build (APK): Android asks you to allow installing apps from your browser.",
           "channel": "Dev build: a test version, updated with every change",
-          "checksumUrl": "https://github.com/alondrauno/alondra1-android/releases/download/dev-latest/Alondra1-dev.apk.sha256",
-          "releaseUrl": "https://github.com/alondrauno/alondra1-android/releases/tag/dev-latest"
+          "checksumUrl": "https://github.com/alondrauno/heygenda-android/releases/download/dev-latest/Alondra1-dev.apk.sha256",
+          "releaseUrl": "https://github.com/alondrauno/heygenda-android/releases/tag/dev-latest"
         }
       }
     },
     "prod": {
-      "siteUrl": "https://alondra1.com",
+      "siteUrl": "https://heygenda.com",
       "noindex": false,
       "gtmId": "GTM-T6TDXTK3",
       "links": {
-        "login": "https://api.alondra1.com/account/",
-        "register": "https://api.alondra1.com/account/",
+        "login": "https://api.heygenda.com/account/",
+        "register": "https://api.heygenda.com/account/",
         "privacy": "",
         "terms": "",
         "contact": "",
-        "account": "https://api.alondra1.com/account/"
+        "account": "https://api.heygenda.com/account/"
       },
-      "webAppUrl": "https://app.alondra1.com/"
+      "webAppUrl": "https://app.heygenda.com/"
     }
   },
   "webApp": {

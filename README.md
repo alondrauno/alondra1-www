@@ -1,10 +1,10 @@
-<p align="center"><img src="public/images/alondra1-logo-256.png" alt="Alondra1 logo" width="96"></p>
+<p align="center"><img src="public/images/heygenda-logo-256.png" alt="Hey Genda logo" width="96"></p>
 
-# Alondra1 landing page
+# Hey Genda landing page
 
-[![ci](https://github.com/alondrauno/alondra1-www/actions/workflows/ci.yml/badge.svg)](https://github.com/alondrauno/alondra1-www/actions/workflows/ci.yml)
+[![ci](https://github.com/alondrauno/heygenda-www/actions/workflows/ci.yml/badge.svg)](https://github.com/alondrauno/heygenda-www/actions/workflows/ci.yml)
 
-The public website for **alondra1.com**: a personal to-do app first; Mail, Calendar, Notes and Contacts are secondary extras of the Windows app; paid plans add sync, files on tasks and Plan for me. Light, dark and system themes; colors come only from the pinned Alondra1 design system (`design/`). It is a static site built by a small standard-library Python script and served by unprivileged nginx in its own container. One image contains a `dev` and a `prod` variant; [alondra1-infra](https://github.com/alondrauno/alondra1-infra) deploys it on its own landing server per environment (alondra1.dev, alondra1.com) behind Cloudflare.
+The public website for **heygenda.com**: a personal to-do app first; Mail, Calendar, Notes and Contacts are secondary extras of the Windows app; paid plans add sync, files on tasks and Plan for me. Light, dark and system themes; colors come only from the pinned Hey Genda design system (`design/`). It is a static site built by a small standard-library Python script and served by unprivileged nginx in its own container. One image contains a `dev` and a `prod` variant; [heygenda-infra](https://github.com/alondrauno/heygenda-infra) deploys it on its own landing server per environment (alondra1.dev, heygenda.com) behind Cloudflare.
 
 | Mobile (375 px) | Desktop (1440 px) |
 | --- | --- |
@@ -27,8 +27,8 @@ Edit `src/` (page, styles, script), `config/site.json` (plans, platforms, links)
 ### With Docker (production-like)
 
 ```sh
-docker build -t alondra1-landing:local .
-docker run --rm -p 127.0.0.1:8080:8080 alondra1-landing:local
+docker build -t heygenda-landing:local .
+docker run --rm -p 127.0.0.1:8080:8080 heygenda-landing:local
 curl http://127.0.0.1:8080/healthz                # ok
 ```
 
@@ -62,8 +62,8 @@ screenshots are real paired captures: `tools/capture/web.cjs`, `tools/capture/wi
 | `public/` | Logo sizes, favicon, Open Graph image, and the Windows To-do screenshot for the device showcase. Copied as-is. |
 | `build.py` | Validates the config, renders the page, writes `robots.txt`, `sitemap.xml`, and `404.html`. |
 | `tests/` | `unittest` suite: plan and platform rules, links, section order, images, consent banner and Consent Mode defaults, no other third-party requests. |
-| `nginx/` | Server config template (variant chosen by `ALONDRA1_ENVIRONMENT`), port 8080, `/healthz`, security headers (strict CSP), dev `X-Robots-Tag`, caching, start-up check. |
-| `Dockerfile`, `compose.yaml` | Python build stage (both variants) → `nginxinc/nginx-unprivileged:stable-alpine` (pinned by digest); the Compose file alondra1-infra deploys. |
+| `nginx/` | Server config template (variant chosen by `HEYGENDA_ENVIRONMENT`), port 8080, `/healthz`, security headers (strict CSP), dev `X-Robots-Tag`, caching, start-up check. |
+| `Dockerfile`, `compose.yaml` | Python build stage (both variants) → `nginxinc/nginx-unprivileged:stable-alpine` (pinned by digest); the Compose file heygenda-infra deploys. |
 | `docs/` | [Feature map](docs/FEATURE-MAP.md) (every page feature with its file and test), [launch checklist and verification results](docs/LAUNCH.md), screenshots. |
 
 ## Configuration
@@ -72,7 +72,7 @@ Everything is in `config/site.json` and reviewed in pull requests; nothing here 
 
 | Setting | Effect |
 | --- | --- |
-| `environments.<env>.siteUrl` | Canonical URL, Open Graph URLs, sitemap (`https://alondra1.dev`, `https://alondra1.com`). The dev variant must use a dev hostname; the prod variant may not name one. |
+| `environments.<env>.siteUrl` | Canonical URL, Open Graph URLs, sitemap (`https://alondra1.dev`, `https://heygenda.com`). The dev variant must use a dev hostname; the prod variant may not name one. |
 | `environments.<env>.links` | `login`/`register`: the one **Sign in** control and **Start for free** (dev: the Web app's `/auth` page; prod: the backend account page until the prod Web app exists); `account`: account management for the dev notes (backend account page); the footer links Privacy, Terms, Contact (empty = the site's own `/privacy/`, `/terms/`, `/contact/` pages; an `https://` URL overrides). |
 | `config/legal.json` | Operator details for the Privacy, Terms and Contact pages (`src/legal/*.html`). Replace every `[PLACEHOLDER]`; until then the prod variant publishes neither the pages nor Google Analytics, and dev shows them as drafts. |
 | `environments.<env>.noindex` | dev: `noindex` meta tag, `robots.txt` with `Disallow: /`, no sitemap, and `X-Robots-Tag` from nginx. |
@@ -81,7 +81,7 @@ Everything is in `config/site.json` and reviewed in pull requests; nothing here 
 | `plans`, `plansNote` | The four plans and the platform note under them. |
 | `platforms` | Platform cards, with the modules each one has (Mail and Contacts only on Windows). |
 
-The container serves the variant named by `ALONDRA1_ENVIRONMENT` (`dev` or `prod`; it refuses to start otherwise). Links must be `https://`, `mailto:`, a `/path`, or an `#anchor`; the build fails otherwise. For a local experiment, the old variables (`SITE_URL`, `LOGIN_URL`, `REGISTER_URL`, `PRIVACY_URL`, `TERMS_URL`, `CONTACT_URL`, `GTM_ID`) still override values when you run `build.py`.
+The container serves the variant named by `HEYGENDA_ENVIRONMENT` (`dev` or `prod`; it refuses to start otherwise). Links must be `https://`, `mailto:`, a `/path`, or an `#anchor`; the build fails otherwise. For a local experiment, the old variables (`SITE_URL`, `LOGIN_URL`, `REGISTER_URL`, `PRIVACY_URL`, `TERMS_URL`, `CONTACT_URL`, `GTM_ID`) still override values when you run `build.py`.
 
 ### Content rules (enforced by the build and the tests)
 
@@ -116,28 +116,28 @@ Production uses Google Tag Manager container `GTM-T6TDXTK3` behind a cookie bann
 2. In the **GA4 configuration (Google tag)** and every GA4 event tag: **Advanced settings → Consent settings → Require additional consent for tag to fire → `analytics_storage`**. This is a second safety net; the page already withholds GTM until the visitor accepts.
 3. Don't add advertising tags (Google Ads, Floodlight, remarketing). The banner doesn't ask for advertising consent, so `ad_storage`, `ad_user_data`, and `ad_personalization` stay denied.
 4. In GA4: **Admin → Data collection → Granular location and device data collection** as you prefer, and keep **Google signals** off unless the privacy policy covers it.
-5. Publish the container, then check with **Preview / Tag Assistant** on `https://alondra1.com/`. Before you click Accept, the consent state should be *denied* and no GA4 tag should fire. After Accept, the page view should fire with `analytics_storage: granted`.
+5. Publish the container, then check with **Preview / Tag Assistant** on `https://heygenda.com/`. Before you click Accept, the consent state should be *denied* and no GA4 tag should fire. After Accept, the page view should fire with `analytics_storage: granted`.
 
 ## Deployment
 
-This repository holds no deployment credentials. Every merge to `main` runs [`release`](.github/workflows/release.yml): the checks, then one image tagged with the commit (both variants), with SBOM and provenance, scanned, signed by digest, and handed to alondra1-infra, which verifies it and deploys **dev**. **prod** gets exactly that digest after approval in alondra1-infra (`promote.yml`). The deployed Compose file is [`compose.yaml`](compose.yaml) (read-only container, `127.0.0.1:8080`, the edge connector in front).
+This repository holds no deployment credentials. Every merge to `main` runs [`release`](.github/workflows/release.yml): the checks, then one image tagged with the commit (both variants), with SBOM and provenance, scanned, signed by digest, and handed to heygenda-infra, which verifies it and deploys **dev**. **prod** gets exactly that digest after approval in heygenda-infra (`promote.yml`). The deployed Compose file is [`compose.yaml`](compose.yaml) (read-only container, `127.0.0.1:8080`, the edge connector in front).
 
-Roll back: alondra1-infra `scripts/rollback/rollback.py <env> www`, reviewed and (prod) approved like any release.
+Roll back: heygenda-infra `scripts/rollback/rollback.py <env> www`, reviewed and (prod) approved like any release.
 
-The landing no longer deploys through shared-landing (spec v1.1 §5.2); the cleanup there follows the cutover (alondra1-infra `docs/operations/shared-landing-migration.md`).
+The landing no longer deploys through shared-landing (spec v1.1 §5.2); the cleanup there follows the cutover (heygenda-infra `docs/operations/shared-landing-migration.md`).
 
 ## CI
 
 | Workflow | When | What |
 | --- | --- | --- |
 | [`ci`](.github/workflows/ci.yml) | push to `main`, pull requests | Tests, build of both variants, html-validate, offline link check, Docker build plus a read-only container smoke test of both variants (health, 404, headers, noindex in dev, caching, non-root, refuses a missing environment), gitleaks. |
-| [`release`](.github/workflows/release.yml) | push to `main` | Runs `ci`, then builds, scans, signs and attests the image and asks alondra1-infra to record it for dev. |
+| [`release`](.github/workflows/release.yml) | push to `main` | Runs `ci`, then builds, scans, signs and attests the image and asks heygenda-infra to record it for dev. |
 
 All third-party actions are pinned to commit SHAs. Repository settings: the `dev` environment with variables `RELEASE_APP_ID`, `INFRA_REPOSITORY_OWNER` and secret `RELEASE_APP_PRIVATE_KEY`.
 
 ## Related repositories
 
-[alondra1-infra](https://github.com/alondrauno/alondra1-infra) (hosting and releases) · [alondra1-windows](https://github.com/alondrauno/alondra1-windows) · [alondra1-backend](https://github.com/alondrauno/alondra1-backend) · [alondra1-android](https://github.com/alondrauno/alondra1-android) · [alondra1-iphone](https://github.com/alondrauno/alondra1-iphone) · [alondra1-mac](https://github.com/alondrauno/alondra1-mac)
+[heygenda-infra](https://github.com/alondrauno/heygenda-infra) (hosting and releases) · [heygenda-windows](https://github.com/alondrauno/heygenda-windows) · [heygenda-backend](https://github.com/alondrauno/heygenda-backend) · [heygenda-android](https://github.com/alondrauno/heygenda-android) · [heygenda-ios](https://github.com/alondrauno/heygenda-ios) · [heygenda-macos](https://github.com/alondrauno/heygenda-macos)
 
 ## License
 
